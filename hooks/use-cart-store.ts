@@ -21,6 +21,7 @@ interface CartState {
   updateItem: (item: OrderItem, quantity: number) => Promise<void>
   removeItem: (item: OrderItem) => void
   clearCart: () => void
+  setItems: (items: OrderItem[]) => Promise<void>
   setShippingAddress: (shippingAddress: ShippingAddress) => Promise<void>
   setPaymentMethod: (paymentMethod: string) => void
   setDeliveryDateIndex: (index: number) => Promise<void>
@@ -159,6 +160,17 @@ const useCartStore = create(
               shippingAddress,
               deliveryDateIndex: index,
             })),
+          },
+        })
+      },
+      // Replace all items (used when restoring a saved cart after sign-in).
+      setItems: async (items: OrderItem[]) => {
+        const { shippingAddress } = get().cart
+        set({
+          cart: {
+            ...get().cart,
+            items,
+            ...(await calcDeliveryDateAndPrice({ items, shippingAddress })),
           },
         })
       },

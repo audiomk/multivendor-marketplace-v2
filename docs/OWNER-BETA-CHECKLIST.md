@@ -1,0 +1,49 @@
+# Indaba Cart — owner's beta checklist
+
+Tick these off yourself before and during the beta. Testers use the
+friendlier page at `/beta-test` (share that link on WhatsApp).
+
+## A. Before you invite anyone
+- [ ] **Vercel env vars set** (Project → Settings → Environment Variables), then redeploy:
+  - [ ] `MONGODB_URI`, `AUTH_SECRET`, `NEXT_PUBLIC_SERVER_URL=https://indabacartv2.vercel.app`
+  - [ ] `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (and the Google console lists `https://indabacartv2.vercel.app/api/auth/callback/google` as a redirect URI)
+  - [ ] `RESEND_API_KEY` + a verified sender (order emails, password reset)
+  - [ ] `UPLOADTHING_TOKEN` (product photos)
+  - [ ] Paynow integration id/key on **live** credentials
+  - [ ] `NEXT_PUBLIC_ECOCASH_NUMBER` and `NEXT_PUBLIC_ECOCASH_NAME`
+  - [ ] `ANTHROPIC_API_KEY` (only when you want the AI chat live)
+- [ ] **Atlas**: cluster running; add an uptime ping on `/api/health` so the free cluster doesn't pause again
+- [ ] **Admin login works** on the live site (`/admin` loads after signing in)
+- [ ] Contact Us, About, Privacy, Returns pages show real details (done — re-read them once)
+- [ ] Decide what to do with the seeded demo products (kept for now; vendors will see them)
+- [ ] Admin → Settings → payment methods match what you actually accept
+
+## B. Run through it yourself (30 minutes)
+Use a private/incognito window for "buyer", your normal one for admin.
+- [ ] Sign up on your phone (Safari **and** the WhatsApp/Facebook in-app browser)
+- [ ] Guest cart → sign in → cart still there → sign out → cart empty → sign in → cart back
+- [ ] Place a Cash On Delivery order; see it in **Admin → Orders**
+- [ ] Place a Paynow order with a small amount; confirm it comes back marked paid
+- [ ] Place an EcoCash order; confirm the "awaiting confirmation" banner shows in Admin → Orders and you can mark it paid
+- [ ] Order emails arrive (buyer receipt)
+- [ ] Become a vendor with a second account; add a product; confirm it appears in the shop
+- [ ] Vendor WhatsApp number gets verified by you; new order triggers the alert
+- [ ] Vendor changes an order status; the buyer sees it
+- [ ] Buyer ↔ vendor chat works both ways
+- [ ] Open a dispute; it shows in Admin → Disputes
+- [ ] Boost a product; approve it in Admin → Boosts
+- [ ] Logged out, open `/admin`, `/vendor`, `/account` → you are sent to sign-in
+- [ ] Logged out, open an order link (`/account/orders/<id>`) → 404, not the order
+
+## C. During the beta
+- [ ] Watch Admin → Orders, Vendors (verification requests), Disputes, Boosts daily
+- [ ] Reply to testers' reports from `/beta-test` and keep a list
+- [ ] Check Vercel → Logs for errors once a day
+- [ ] Manually pay vendors and mark payouts (Stripe Connect doesn't support Zimbabwe)
+- [ ] Back up the database once a week (Atlas → Backup, or `mongodump`)
+
+## D. Known gaps (decide before wider launch)
+- [ ] Rate limiting is per server instance (fine for beta)
+- [ ] Settings cache is per instance; after changing settings, expect a short delay
+- [ ] No automated uptime/error alerts until Sentry/uptime accounts are added
+- [ ] Zimswitch and direct EcoCash API are scaffolds (manual EcoCash reference flow is what works today)

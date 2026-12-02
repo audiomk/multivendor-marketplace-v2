@@ -11,6 +11,7 @@ import { cookies } from 'next/headers'
 import SentryClientInit from '@/components/shared/sentry-client-init'
 import PwaInit from '@/components/shared/pwa-init'
 import AiChatWidget from '@/components/shared/ai-chat-widget'
+import CartSync from '@/components/shared/cart-sync'
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -76,6 +77,7 @@ export default async function AppLayout({
       >
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ClientProviders setting={{ ...setting, currency }}>
+            <CartSync />
             {children}
           </ClientProviders>
         </NextIntlClientProvider>

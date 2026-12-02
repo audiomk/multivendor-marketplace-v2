@@ -1,7 +1,8 @@
 'use server'
 
 import { Cart, IOrderList, OrderItem, ShippingAddress } from '@/types'
-import { formatError, round2 } from '../utils'
+import { calculateFutureDate, formatError, round2 } from '../utils'
+import { hydrateCartItems } from '../cart-server'
 import { connectToDatabase } from '../db'
 import { splitOrderByVendor } from './payment.actions'
 import { auth } from '@/auth'
@@ -41,25 +42,55 @@ export const createOrderFromCart = async (
   clientSideCart: Cart,
   userId: string
 ) => {
-  const cart = {
-    ...clientSideCart,
-    ...calcDeliveryDateAndPrice({
-      items: clientSideCart.items,
-      shippingAddress: clientSideCart.shippingAddress,
-      deliveryDateIndex: clientSideCart.deliveryDateIndex,
-    }),
+  // Never trust prices from the browser: rebuild every line from the
+  // database (current price, name, stock) and recompute all totals here.
+  // (This used to spread an un-awaited Promise, so client-supplied prices
+  // and totals went straight into the order.)
+  const requested = (clientSideCart.items ?? []).map((i) => ({
+    product: i.product,
+    quantity: Math.floor(Number(i.quantity)),
+    color: i.color,
+    size: i.size,
+  }))
+  if (requested.some((r) => !(r.quantity >= 1))) throw new Error('Invalid quantity')
+  const items = await hydrateCartItems(requested)
+  if (items.length !== requested.length) {
+    throw new Error('Some items in your cart are no longer available. Please review your cart.')
   }
+  for (const it of items) {
+    const wanted = requested.find(
+      (r) => r.product === it.product && r.color === it.color && r.size === it.size
+    )
+    if (wanted && wanted.quantity > it.countInStock) {
+      throw new Error(`Only ${it.countInStock} of "${it.name}" left in stock`)
+    }
+  }
+  // hydrateCartItems caps quantity at stock; restore the requested quantity
+  // (validated above) and keep the buyer's chosen line ids.
+  const finalItems = items.map((it, idx) => ({
+    ...it,
+    quantity: requested[idx].quantity,
+    clientId: clientSideCart.items[idx].clientId || it.clientId,
+  }))
+
+  const totals = await calcDeliveryDateAndPrice({
+    items: finalItems,
+    shippingAddress: clientSideCart.shippingAddress,
+    deliveryDateIndex: clientSideCart.deliveryDateIndex,
+  })
+  const deliveryDate = totals.availableDeliveryDates[totals.deliveryDateIndex]
+  const expectedDeliveryDate = calculateFutureDate(deliveryDate?.daysToDeliver ?? 3)
 
   const order = OrderInputSchema.parse({
     user: userId,
-    items: cart.items,
-    shippingAddress: cart.shippingAddress,
-    paymentMethod: cart.paymentMethod,
-    itemsPrice: cart.itemsPrice,
-    shippingPrice: cart.shippingPrice,
-    taxPrice: cart.taxPrice,
-    totalPrice: cart.totalPrice,
-    expectedDeliveryDate: cart.expectedDeliveryDate,
+    items: finalItems,
+    shippingAddress: clientSideCart.shippingAddress,
+    paymentMethod: clientSideCart.paymentMethod,
+    itemsPrice: totals.itemsPrice,
+    shippingPrice: totals.shippingPrice,
+    taxPrice: totals.taxPrice,
+    totalPrice: totals.totalPrice,
+    expectedDeliveryDate,
   })
   return await Order.create(order)
 }

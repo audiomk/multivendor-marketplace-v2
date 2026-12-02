@@ -47,6 +47,7 @@ export interface IUser {
   resetToken?: string | null           // <-- Added this
   resetTokenExpires?: Date | null      // <-- Added this
   wishlist?: string[]
+  cart?: { product: string; quantity: number; color?: string; size?: string }[]
 }
 
 const vendorProfileSchema = new Schema<IVendorProfile>({
@@ -96,6 +97,20 @@ const userSchema = new Schema<IUser>(
     resetToken:        { type: String, default: null },
     resetTokenExpires: { type: Date, default: null },
     wishlist: [{ type: Schema.Types.ObjectId, ref: 'Product' }],
+    // Saved shopping cart: references only (never prices) — everything else
+    // is re-read from the Product collection when the cart is restored.
+    cart: {
+      type: [
+        {
+          _id: false,
+          product:  { type: Schema.Types.ObjectId, ref: 'Product', required: true },
+          quantity: { type: Number, required: true, min: 1 },
+          color:    { type: String },
+          size:     { type: String },
+        },
+      ],
+      default: [],
+    },
   },
   { timestamps: true }
 )
