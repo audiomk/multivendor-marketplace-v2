@@ -5,6 +5,7 @@ import Setting from '../db/models/setting.model'
 import { connectToDatabase } from '../db'
 import { formatError } from '../utils'
 import { cookies } from 'next/headers'
+import { checkAdmin } from './auth-guards'
 
 const globalForSettings = global as unknown as {
   cachedSettings: ISettingInput | null
@@ -29,6 +30,7 @@ export const getSetting = async (): Promise<ISettingInput> => {
 
 export const updateSetting = async (newSetting: ISettingInput) => {
   try {
+    await checkAdmin()
     await connectToDatabase()
     const updatedSetting = await Setting.findOneAndUpdate({}, newSetting, {
       upsert: true,

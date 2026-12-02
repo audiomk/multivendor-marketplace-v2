@@ -80,6 +80,7 @@ export async function getAllProductsForAdmin({
   sort?: string
   limit?: number
 }) {
+  await checkAdmin()
   await connectToDatabase()
   const { common: { pageSize } } = await getSetting()
   limit = limit || pageSize

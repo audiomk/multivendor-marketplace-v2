@@ -242,13 +242,21 @@ export async function getVendorOrders({
   }
 }
 
-export async function updateVendorOrderStatus(orderId: string, vendorId: string, status: string) {
+const VENDOR_ORDER_STATUSES = ['pending', 'processing', 'shipped', 'delivered']
+
+// The vendor is taken from the logged-in session, never from the caller:
+// a client-supplied vendorId would let any vendor change anyone's orders.
+// (The vendorId argument is kept only so existing callers don't break.)
+export async function updateVendorOrderStatus(orderId: string, _vendorId: string, status: string) {
   try {
+    const { userId } = await requireApprovedVendor()
+    if (!VENDOR_ORDER_STATUSES.includes(status)) throw new Error('Invalid status')
     await connectToDatabase()
-    await Order.updateOne(
-      { _id: orderId, 'vendorOrders.vendorId': vendorId },
+    const res = await Order.updateOne(
+      { _id: orderId, 'vendorOrders.vendorId': userId },
       { $set: { 'vendorOrders.$.status': status } }
     )
+    if (res.matchedCount === 0) throw new Error('Order not found')
     revalidatePath('/vendor/orders')
     return { success: true, message: 'Status updated' }
   } catch (error) {

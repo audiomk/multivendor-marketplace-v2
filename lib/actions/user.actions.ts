@@ -11,6 +11,7 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { getSetting } from './setting.actions'
+import { checkAdmin } from './auth-guards'
 
 // CREATE
 export async function registerUser(userSignUp: IUserSignUp) {
@@ -37,6 +38,7 @@ export async function registerUser(userSignUp: IUserSignUp) {
 
 export async function deleteUser(id: string) {
   try {
+    await checkAdmin()
     await connectToDatabase()
     const res = await User.findByIdAndDelete(id)
     if (!res) throw new Error('Use not found')
@@ -53,6 +55,7 @@ export async function deleteUser(id: string) {
 
 export async function updateUser(user: z.infer<typeof UserUpdateSchema>) {
   try {
+    await checkAdmin()
     await connectToDatabase()
     const dbUser = await User.findById(user._id)
     if (!dbUser) throw new Error('User not found')
@@ -106,6 +109,7 @@ export async function getAllUsers({
   limit?: number
   page: number
 }) {
+  await checkAdmin()
   const {
     common: { pageSize },
   } = await getSetting()
@@ -114,6 +118,7 @@ export async function getAllUsers({
 
   const skipAmount = (Number(page) - 1) * limit
   const users = await User.find()
+    .select('-password')
     .sort({ createdAt: 'desc' })
     .skip(skipAmount)
     .limit(limit)
@@ -125,8 +130,9 @@ export async function getAllUsers({
 }
 
 export async function getUserById(userId: string) {
+  await checkAdmin()
   await connectToDatabase()
-  const user = await User.findById(userId)
+  const user = await User.findById(userId).select('-password')
   if (!user) throw new Error('User not found')
   return JSON.parse(JSON.stringify(user)) as IUser
 }

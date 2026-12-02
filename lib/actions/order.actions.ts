@@ -230,17 +230,44 @@ export async function getMyOrders({
     totalPages: Math.ceil(ordersCount / limit),
   }
 }
-export async function getOrderById(orderId: string): Promise<IOrder> {
+// Only the buyer, a vendor on the order, or an admin may read an order.
+// Everyone else gets null (callers show a 404), so a leaked or guessed order
+// id exposes nothing — orders contain addresses and phone numbers.
+export async function getOrderById(orderId: string): Promise<IOrder | null> {
+  const session = await auth()
+  const userId = session?.user?.id
+  if (!userId || !mongoose.isValidObjectId(orderId)) return null
   await connectToDatabase()
   const order = await Order.findById(orderId)
     .populate('vendorOrders.vendorId', 'name vendorProfile')
+  if (!order) return null
+  const role = session?.user?.role
+  const isAdmin = role === 'Admin' || role === 'admin'
+  const isBuyer = String(order.user) === userId
+  const isVendor = (order.vendorOrders ?? []).some(
+    (vo: any) => String(vo.vendorId?._id ?? vo.vendorId) === userId
+  )
+  if (!isAdmin && !isBuyer && !isVendor) return null
   return JSON.parse(JSON.stringify(order))
+}
+
+// PayPal actions: caller must own the order (or be admin).
+async function requireOrderOwner(orderId: string) {
+  const session = await auth()
+  const userId = session?.user?.id
+  if (!userId) throw new Error('Please sign in')
+  const order = await Order.findById(orderId)
+  if (!order) throw new Error('Order not found')
+  const role = session?.user?.role
+  const isAdmin = role === 'Admin' || role === 'admin'
+  if (!isAdmin && String(order.user) !== userId) throw new Error('Unauthorized')
+  return order
 }
 
 export async function createPayPalOrder(orderId: string) {
   await connectToDatabase()
   try {
-    const order = await Order.findById(orderId)
+    const order = await requireOrderOwner(orderId)
     if (order) {
       const paypalOrder = await paypal.createOrder(order.totalPrice)
       order.paymentResult = {
@@ -269,6 +296,7 @@ export async function approvePayPalOrder(
 ) {
   await connectToDatabase()
   try {
+    await requireOrderOwner(orderId)
     const order = await Order.findById(orderId).populate('user', 'email')
     if (!order) throw new Error('Order not found')
 
