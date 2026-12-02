@@ -162,9 +162,17 @@ export const CartSchema = z.object({
 // USER
 const UserName = z
   .string()
+  .trim()
   .min(2, { message: 'Username must be at least 2 characters' })
   .max(50, { message: 'Username must be at most 30 characters' })
-const Email = z.string().min(1, 'Email is required').email('Email is invalid')
+// Phone keyboards capitalise the first letter and append a space after an
+// autocomplete suggestion; trim + lowercase so "Me@gmail.com " is accepted.
+const Email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(1, 'Email is required')
+  .email('Email is invalid')
 const Password = z.string().min(3, 'Password must be at least 3 characters')
 const UserRole = z.string().min(1, 'role is required')
 
@@ -209,7 +217,8 @@ export const UserSignInSchema = z.object({
 })
 export const UserSignUpSchema = UserSignInSchema.extend({
   name: UserName,
-  confirmPassword: Password,
+  password: z.string().min(6, 'Password must be at least 6 characters'),
+  confirmPassword: z.string().min(1, 'Please confirm your password'),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ['confirmPassword'],

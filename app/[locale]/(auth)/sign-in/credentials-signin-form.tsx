@@ -1,8 +1,9 @@
 'use client'
-import { redirect, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import PasswordInput from '@/components/shared/password-input'
 import Link from 'next/link'
 import useSettingStore from '@/hooks/use-setting-store'
 import {
@@ -20,7 +21,6 @@ import { signInWithCredentials } from '@/lib/actions/user.actions'
 import { toast } from '@/hooks/use-toast'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { UserSignInSchema } from '@/lib/validator'
-import { isRedirectError } from 'next/dist/client/components/redirect-error'
 
 const signInDefaultValues =
   process.env.NODE_ENV === 'development'
@@ -53,11 +53,8 @@ export default function CredentialsSignInForm() {
         email: data.email,
         password: data.password,
       })
-      redirect(callbackUrl)
-    } catch (error) {
-      if (isRedirectError(error)) {
-        throw error
-      }
+      window.location.assign(callbackUrl)
+    } catch {
       toast({
         title: 'Error',
         description: 'Invalid email or password',
@@ -78,7 +75,16 @@ export default function CredentialsSignInForm() {
               <FormItem className='w-full'>
                 <FormLabel>Email</FormLabel>
                 <FormControl>
-                  <Input placeholder='Enter email address' {...field} />
+                  <Input
+                    type='email'
+                    inputMode='email'
+                    placeholder='Enter email address'
+                    autoComplete='email'
+                    autoCapitalize='none'
+                    autoCorrect='off'
+                    spellCheck={false}
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -92,9 +98,9 @@ export default function CredentialsSignInForm() {
               <FormItem className='w-full'>
                 <FormLabel>Password</FormLabel>
                 <FormControl>
-                  <Input
-                    type='password'
+                  <PasswordInput
                     placeholder='Enter password'
+                    autoComplete='current-password'
                     {...field}
                   />
                 </FormControl>

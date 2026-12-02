@@ -5,6 +5,8 @@ import { auth } from '@/auth'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 import SignUpForm from './signup-form'
+import { GoogleSignInForm } from '../sign-in/google-signin-form'
+import SeparatorWithOr from '@/components/shared/separator-or'
 
 export const metadata: Metadata = {
   title: 'Sign Up',
@@ -31,6 +33,9 @@ export default async function SignUpPage(props: {
           <CardTitle className='text-2xl'>Create account</CardTitle>
         </CardHeader>
         <CardContent>
+          {/* Fastest path on a phone: no typing at all. */}
+          <GoogleSignInForm label='Continue with Google' />
+          <SeparatorWithOr />
           <SignUpForm />
         </CardContent>
       </Card>

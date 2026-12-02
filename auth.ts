@@ -64,7 +64,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         )
         if (!allowed) return null
 
-        const user = await User.findOne({ email: credentials.email })
+        // Emails are stored lowercase; phone keyboards often capitalise or
+        // add a trailing space. Fall back to the raw value for older accounts.
+        const rawEmail = String(credentials.email ?? '').trim()
+        const user =
+          (await User.findOne({ email: rawEmail.toLowerCase() })) ||
+          (await User.findOne({ email: rawEmail }))
         if (user && user.password) {
           const isMatch = await bcrypt.compare(
             credentials.password as string,

@@ -1,8 +1,9 @@
 'use client'
-import { redirect, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import PasswordInput from '@/components/shared/password-input'
 import Link from 'next/link'
 import useSettingStore from '@/hooks/use-setting-store'
 import {
@@ -20,7 +21,6 @@ import { toast } from '@/hooks/use-toast'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { UserSignUpSchema } from '@/lib/validator'
 import { Separator } from '@/components/ui/separator'
-import { isRedirectError } from 'next/dist/client/components/redirect-error'
 
 const signUpDefaultValues =
   process.env.NODE_ENV === 'development'
@@ -52,30 +52,41 @@ export default function CredentialsSignInForm() {
   const { control, handleSubmit } = form
 
   const onSubmit = async (data: IUserSignUp) => {
+    let res
     try {
-      const res = await registerUser(data)
-      if (!res.success) {
-        toast({
-          title: 'Error',
-          description: res.error,
-          variant: 'destructive',
-        })
-        return
-      }
+      res = await registerUser(data)
+    } catch {
+      toast({
+        title: 'Error',
+        description: 'Something went wrong. Please try again.',
+        variant: 'destructive',
+      })
+      return
+    }
+    if (!res.success) {
+      toast({
+        title: 'Error',
+        description: res.error,
+        variant: 'destructive',
+      })
+      return
+    }
+    try {
       await signInWithCredentials({
         email: data.email,
         password: data.password,
       })
-      redirect(callbackUrl)
-    } catch (error) {
-      if (isRedirectError(error)) {
-        throw error
-      }
+      // Hard navigation so the fresh session cookie is picked up everywhere.
+      window.location.assign(callbackUrl)
+    } catch {
+      // The account exists at this point — only the automatic sign-in failed.
       toast({
-        title: 'Error',
-        description: 'Invalid email or password',
-        variant: 'destructive',
+        title: 'Account created',
+        description: 'Please sign in with your new email and password.',
       })
+      window.location.assign(
+        `/sign-in?callbackUrl=${encodeURIComponent(callbackUrl)}`
+      )
     }
   }
 
@@ -91,7 +102,12 @@ export default function CredentialsSignInForm() {
               <FormItem className='w-full'>
                 <FormLabel>Name</FormLabel>
                 <FormControl>
-                  <Input placeholder='Enter name address' {...field} />
+                  <Input
+                    placeholder='Your full name'
+                    autoComplete='name'
+                    autoCapitalize='words'
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -105,7 +121,16 @@ export default function CredentialsSignInForm() {
               <FormItem className='w-full'>
                 <FormLabel>Email</FormLabel>
                 <FormControl>
-                  <Input placeholder='Enter email address' {...field} />
+                  <Input
+                    type='email'
+                    inputMode='email'
+                    placeholder='Enter email address'
+                    autoComplete='email'
+                    autoCapitalize='none'
+                    autoCorrect='off'
+                    spellCheck={false}
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -119,9 +144,9 @@ export default function CredentialsSignInForm() {
               <FormItem className='w-full'>
                 <FormLabel>Password</FormLabel>
                 <FormControl>
-                  <Input
-                    type='password'
-                    placeholder='Enter password'
+                  <PasswordInput
+                    placeholder='At least 6 characters'
+                    autoComplete='new-password'
                     {...field}
                   />
                 </FormControl>
@@ -136,9 +161,9 @@ export default function CredentialsSignInForm() {
               <FormItem className='w-full'>
                 <FormLabel>Confirm Password</FormLabel>
                 <FormControl>
-                  <Input
-                    type='password'
+                  <PasswordInput
                     placeholder='Confirm Password'
+                    autoComplete='new-password'
                     {...field}
                   />
                 </FormControl>
