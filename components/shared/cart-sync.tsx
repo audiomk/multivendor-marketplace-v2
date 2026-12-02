@@ -15,7 +15,10 @@ const read = (k: string) => {
   try { return localStorage.getItem(k) } catch { return null }
 }
 const write = (k: string, v: string | null) => {
-  try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch {}
+  try {
+    if (v === null) localStorage.removeItem(k)
+    else localStorage.setItem(k, v)
+  } catch {}
 }
 
 export default function CartSync() {
