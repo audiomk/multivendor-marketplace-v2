@@ -33,7 +33,13 @@ export async function POST(req: Request) {
     }
 
     const paynow  = createPaynowInstance()
-    const email   = session.user?.email || 'customer@indabacart.com'
+    // While the Paynow integration is in TEST mode, Paynow only accepts the
+    // merchant's own registered email as authemail. Set PAYNOW_TEST_AUTH_EMAIL
+    // to that address until the integration is switched live (then remove it).
+    const email   =
+      process.env.PAYNOW_TEST_AUTH_EMAIL ||
+      session.user?.email ||
+      'customer@indabacart.com'
     const payment = paynow.createPayment(
       `Order-${orderId.toString().slice(-8).toUpperCase()}`,
       email

@@ -12,7 +12,7 @@ const MAX_MESSAGE_LENGTH = 2000
 export async function POST(req: Request) {
   if (!isAiChatConfigured()) {
     return Response.json(
-      { error: 'Chat isn’t set up yet — set ANTHROPIC_API_KEY to enable it.' },
+      { error: 'Our assistant isn’t available just yet. For help, email support@indabacart.com or message the seller directly.' },
       { status: 503 }
     )
   }

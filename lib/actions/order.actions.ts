@@ -29,6 +29,17 @@ export const createOrder = async (clientSideCart: Cart) => {
       clientSideCart,
       session.user.id!
     )
+    // Cash On Delivery has no payment step, so hand the order to the sellers
+    // and email the buyer now. (Online methods do both once payment lands.)
+    if (createdOrder.paymentMethod === 'Cash On Delivery') {
+      try {
+        await splitOrderByVendor(createdOrder._id.toString())
+        const full = await Order.findById(createdOrder._id).populate('user', 'name email')
+        if (full && (full.user as any)?.email) await sendPurchaseReceipt({ order: full })
+      } catch (e) {
+        console.error('COD post-order steps failed:', e)
+      }
+    }
     return {
       success: true,
       message: 'Order placed successfully',

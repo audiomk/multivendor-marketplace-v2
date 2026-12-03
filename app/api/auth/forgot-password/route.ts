@@ -45,7 +45,7 @@ export async function POST(req: Request) {
 
     const resetUrl = `${process.env.NEXT_PUBLIC_SERVER_URL}/reset-password?token=${token}`
 
-    await resend.emails.send({
+    const sent = await resend.emails.send({
       from:    `${SENDER_NAME} <${SENDER_EMAIL}>`,
       to:      email,
       subject: 'Reset your Indaba Cart password',
@@ -70,6 +70,9 @@ export async function POST(req: Request) {
       `,
     })
 
+    if (sent.error) {
+      console.error('Password reset email failed:', sent.error.name, sent.error.message)
+    }
     return NextResponse.json({ success: true })
   } catch (err) {
     console.error(err)

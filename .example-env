@@ -12,6 +12,8 @@ GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 
 RESEND_API_KEY=
+# Must be an address on a domain you've VERIFIED in Resend (e.g. orders@indabacart.com).
+# The default onboarding@resend.dev only delivers to the Resend account owner.
 SENDER_EMAIL=
 SENDER_NAME=
 
@@ -31,6 +33,8 @@ STRIPE_WEBHOOK_SECRET=
 # PAYNOW (Zimbabwe) — get keys at paynow.co.zw
 PAYNOW_INTEGRATION_ID=
 PAYNOW_INTEGRATION_KEY=
+# While Paynow is in TEST mode: the merchant's registered email (Paynow rejects any other authemail). Remove once live.
+PAYNOW_TEST_AUTH_EMAIL=
 
 # ECOCASH — manual reference flow (no keys needed) plus optional direct
 # API automation once you have EcoCash Online Merchant approval:

@@ -15,6 +15,12 @@ export async function splitOrderByVendor(orderId: string) {
 
     const order = (await Order.findById(orderId).lean()) as any
     if (!order) throw new Error('Order not found')
+    // Idempotent: vendors are notified and vendor orders created once.
+    // (Cash On Delivery splits at checkout; marking it paid later must not
+    // reset vendor statuses or re-send alerts.)
+    if (Array.isArray(order.vendorOrders) && order.vendorOrders.length > 0) {
+      return { success: true, message: 'Order already split' }
+    }
 
     // Batch fetch all products in the order at once to avoid N+1 DB queries
     const productIds = order.items.map((item: any) => item.product)

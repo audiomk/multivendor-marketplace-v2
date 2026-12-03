@@ -7,9 +7,9 @@ friendlier page at `/beta-test` (share that link on WhatsApp).
 - [ ] **Vercel env vars set** (Project → Settings → Environment Variables), then redeploy:
   - [ ] `MONGODB_URI`, `AUTH_SECRET`, `NEXT_PUBLIC_SERVER_URL=https://indabacartv2.vercel.app`
   - [ ] `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (and the Google console lists `https://indabacartv2.vercel.app/api/auth/callback/google` as a redirect URI)
-  - [ ] `RESEND_API_KEY` + a verified sender (order emails, password reset)
+  - [ ] `RESEND_API_KEY`, and `SENDER_EMAIL` (e.g. `orders@indabacart.com`) on a domain **verified in Resend** — without it emails only reach the Resend account owner
   - [ ] `UPLOADTHING_TOKEN` (product photos)
-  - [ ] Paynow integration id/key on **live** credentials
+  - [ ] Paynow integration id/key. While Paynow is in **test mode** also set `PAYNOW_TEST_AUTH_EMAIL` to the merchant's registered Paynow email; remove it once the integration is live
   - [ ] `NEXT_PUBLIC_ECOCASH_NUMBER` and `NEXT_PUBLIC_ECOCASH_NAME`
   - [ ] `ANTHROPIC_API_KEY` (only when you want the AI chat live)
 - [ ] **Atlas**: cluster running; add an uptime ping on `/api/health` so the free cluster doesn't pause again

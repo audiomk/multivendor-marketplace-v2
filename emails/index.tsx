@@ -8,8 +8,19 @@ import VendorNewOrderEmail from './vendor-new-order' // Ensure this template fil
 
 const resend = new Resend(process.env.RESEND_API_KEY as string)
 
+// Resend reports failures (unverified sender domain, bad key, sandbox
+// recipient limits) in the returned `error` rather than throwing, so
+// without this a failed email vanishes silently. Logged to Vercel logs.
+async function sendEmail(payload: Parameters<typeof resend.emails.send>[0]) {
+  const res = await resend.emails.send(payload)
+  if (res.error) {
+    console.error('Email failed:', payload.subject, '->', res.error.name, res.error.message)
+  }
+  return res
+}
+
 export const sendPurchaseReceipt = async ({ order }: { order: IOrder }) => {
-  await resend.emails.send({
+  await sendEmail({
     from: `${SENDER_NAME} <${SENDER_EMAIL}>`,
     to: (order.user as { email: string }).email,
     subject: 'Order Confirmation',
@@ -20,7 +31,7 @@ export const sendPurchaseReceipt = async ({ order }: { order: IOrder }) => {
 export const sendAskReviewOrderItems = async ({ order }: { order: IOrder }) => {
   const oneDayFromNow = new Date(Date.now() + 1000 * 60 * 60 * 24).toISOString()
 
-  await resend.emails.send({
+  await sendEmail({
     from: `${SENDER_NAME} <${SENDER_EMAIL}>`,
     to: (order.user as { email: string }).email,
     subject: 'Review your order items',
@@ -38,7 +49,7 @@ export const sendVendorApprovalEmail = async ({
   vendorName:  string
   storeName:   string
 }) => {
-  await resend.emails.send({
+  await sendEmail({
     from:    `${SENDER_NAME} <${SENDER_EMAIL}>`,
     to:      vendorEmail,
     subject: '🎉 Your Indaba Cart store has been approved!',
@@ -63,7 +74,7 @@ export const sendVendorNewOrder = async ({
   vendorItems:  any[]
   vendorPayout: number
 }) => {
-  await resend.emails.send({
+  await sendEmail({
     from:    `${SENDER_NAME} <${SENDER_EMAIL}>`,
     to:      vendorEmail,
     subject: `New Order Received #${order._id.toString().slice(-6)}`,
