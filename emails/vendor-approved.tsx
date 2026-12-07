@@ -35,7 +35,7 @@ export default function VendorApprovedEmail({
             <Hr />
             <Text style={{ fontWeight: 'bold' }}>What to do next:</Text>
             <Text>1. Add your first product to your store</Text>
-            <Text>2. Connect your Stripe account to receive payouts</Text>
+            <Text>2. Add your WhatsApp number in Settings so buyers can reach you fast</Text>
             <Text>3. Share your store link with customers</Text>
             <Hr />
             <div style={{ textAlign: 'center', margin: '20px 0' }}>

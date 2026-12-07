@@ -119,9 +119,7 @@ export async function setVendorWhatsAppVerified(id: string, verified: boolean) {
 }
 
 // Mark a vendor's payout for one order as manually paid (e.g. EcoCash,
-// bank transfer) — the fallback path since Stripe Connect doesn't support
-// Zimbabwe-based recipients, so vendorPayout.stripeTransferId will be empty
-// for essentially every local vendor.
+// bank transfer).
 export async function markVendorPayoutPaid({
   orderId,
   vendorId,

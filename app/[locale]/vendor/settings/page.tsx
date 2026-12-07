@@ -3,17 +3,11 @@ import { auth } from '@/auth'
 import { connectToDatabase } from '@/lib/db'
 import User from '@/lib/db/models/user.model'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import StripeConnectButton from './stripe-connect-button'
 import WhatsAppForm from './whatsapp-form'
 
 export const metadata: Metadata = { title: 'Vendor Settings' }
 
-export default async function VendorSettingsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ stripe?: string }>
-}) {
-  const params      = await searchParams
+export default async function VendorSettingsPage() {
   const session     = await auth()
   const vendorId    = (session?.user as any)?.id
 
@@ -21,17 +15,9 @@ export default async function VendorSettingsPage({
   const user = await User.findById(vendorId).lean() as any
   const profile = user?.vendorProfile
 
-  const stripeConnected = !!profile?.stripeAccountId
-
   return (
     <div className='max-w-2xl'>
       <h1 className='text-2xl font-bold mb-6'>Vendor Settings</h1>
-
-      {params.stripe === 'success' && (
-        <div className='bg-green-50 text-green-700 px-4 py-3 rounded-lg mb-6'>
-          ✓ Stripe account connected successfully!
-        </div>
-      )}
 
       {/* Store Info */}
       <Card className='mb-6'>
@@ -75,31 +61,21 @@ export default async function VendorSettingsPage({
         </CardContent>
       </Card>
 
-      {/* Stripe Connect */}
+      {/* Payouts */}
       <Card>
         <CardHeader>
-          <CardTitle>Payout Account</CardTitle>
+          <CardTitle>Payouts</CardTitle>
         </CardHeader>
-        <CardContent>
-          {stripeConnected ? (
-            <div className='flex items-center gap-3'>
-              <div className='w-3 h-3 bg-green-500 rounded-full' />
-              <div>
-                <p className='font-medium'>Stripe Connected</p>
-                <p className='text-sm text-muted-foreground'>
-                  You will receive payouts automatically after each sale.
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div>
-              <p className='text-sm text-muted-foreground mb-4'>
-                Connect your Stripe account to receive automatic payouts
-                when customers purchase your products.
-              </p>
-              <StripeConnectButton />
-            </div>
-          )}
+        <CardContent className='text-sm text-muted-foreground space-y-2'>
+          <p>
+            Your earnings from each sale are paid out by the Indaba Cart team
+            via EcoCash or bank transfer. You can track what&apos;s owed and
+            paid under Earnings.
+          </p>
+          <p>
+            To set or change where your payouts go, email{' '}
+            <a className='underline' href='mailto:support@indabacart.com'>support@indabacart.com</a>.
+          </p>
         </CardContent>
       </Card>
     </div>

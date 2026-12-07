@@ -338,7 +338,7 @@ export async function approvePayPalOrder(
     await order.save()
     await deductStockForOrder(orderId)
 
-    // Split order by vendor and trigger Stripe payouts
+    // Split order by vendor
     await splitOrderByVendor(orderId)
 
     await sendPurchaseReceipt({ order })

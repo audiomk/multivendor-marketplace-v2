@@ -5,7 +5,6 @@ export interface IVendorProfile {
   storeSlug: string
   bio: string
   logo: string
-  stripeAccountId: string
   isApproved: boolean
   commission: number
   whatsappNumber: string
@@ -55,7 +54,6 @@ const vendorProfileSchema = new Schema<IVendorProfile>({
   storeSlug:       { type: String, default: '' },
   bio:             { type: String, default: '' },
   logo:            { type: String, default: '' },
-  stripeAccountId: { type: String, default: '' },
   isApproved:      { type: Boolean, default: false },
   commission:      { type: Number, default: 10 },
   whatsappNumber:   { type: String, default: '' },

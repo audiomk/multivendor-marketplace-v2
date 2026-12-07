@@ -39,7 +39,7 @@ Use a private/incognito window for "buyer", your normal one for admin.
 - [ ] Watch Admin → Orders, Vendors (verification requests), Disputes, Boosts daily
 - [ ] Reply to testers' reports from `/beta-test` and keep a list
 - [ ] Check Vercel → Logs for errors once a day
-- [ ] Manually pay vendors and mark payouts (Stripe Connect doesn't support Zimbabwe)
+- [ ] Manually pay vendors and mark payouts (EcoCash / bank transfer)
 - [ ] Back up the database once a week (Atlas → Backup, or `mongodump`)
 
 ## D. Known gaps (decide before wider launch)

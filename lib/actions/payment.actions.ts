@@ -4,7 +4,6 @@ import { connectToDatabase } from '@/lib/db'
 import Order from '@/lib/db/models/order.model'
 import Product from '@/lib/db/models/product.model'
 import User from '@/lib/db/models/user.model'
-import { stripe } from '@/lib/stripe'
 import { formatError } from '../utils'
 import { sendWhatsAppOrderNotification, isWhatsAppApiConfigured } from '@/lib/whatsapp'
 
@@ -75,36 +74,8 @@ export async function splitOrderByVendor(orderId: string) {
       const vendorPayout = subtotal - commission
       const formattedPayout = Math.round(vendorPayout * 100) / 100
 
-      let stripeTransferId = ''
-      let payoutStatus: 'unpaid' | 'paid' = 'unpaid'
-      let payoutMethod = ''
-      let payoutPaidAt: Date | undefined
-
-      // Only transfer if vendor has Stripe connected. NOTE: Stripe Connect
-      // does not support Zimbabwe as a recipient country, so this will
-      // realistically never fire for local vendors — payoutStatus stays
-      // 'unpaid' and the admin payouts page is where it gets marked paid
-      // manually (EcoCash, bank transfer, etc).
-      if (
-        vendor.vendorProfile?.stripeAccountId &&
-        process.env.STRIPE_SECRET_KEY?.startsWith('sk_live')
-      ) {
-        try {
-          const transfer = await stripe.transfers.create({
-            amount: Math.round(vendorPayout * 100),
-            currency: 'usd',
-            destination: vendor.vendorProfile.stripeAccountId,
-            metadata: { orderId, vendorId },
-          })
-          stripeTransferId = transfer.id
-          payoutStatus = 'paid'
-          payoutMethod = 'stripe'
-          payoutPaidAt = new Date()
-        } catch (stripeErr) {
-          console.error('Stripe transfer failed:', stripeErr)
-        }
-      }
-
+      // Payouts are sent manually (EcoCash, bank transfer) and marked paid
+      // on the admin payouts page.
       vendorOrders.push({
         vendorId,
         items: items.map((i) => i.product),
@@ -112,10 +83,7 @@ export async function splitOrderByVendor(orderId: string) {
         commission: Math.round(commission * 100) / 100,
         vendorPayout: formattedPayout,
         status: 'pending',
-        stripeTransferId,
-        payoutStatus,
-        payoutMethod,
-        payoutPaidAt,
+        payoutStatus: 'unpaid',
       })
 
       // Notify vendor via email inside the loop

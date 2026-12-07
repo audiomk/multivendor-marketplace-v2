@@ -9,7 +9,7 @@ import { splitOrderByVendor } from '@/lib/actions/payment.actions'
 // signing scheme (HMAC, mutual TLS, IP allowlist, etc.) is NOT publicly
 // documented here and must be confirmed from developers.ecocash.co.zw
 // before this goes live with real money — do not trust this as-is the way
-// you would a verified Stripe/Paynow callback.
+// you would a verified Paynow callback.
 export async function POST(req: Request) {
   try {
     const secret = req.headers.get('x-webhook-secret')

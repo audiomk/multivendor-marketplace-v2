@@ -5,6 +5,9 @@ import { connectToDatabase } from '@/lib/db'
 import Product from '@/lib/db/models/product.model'
 import Order from '@/lib/db/models/order.model'
 import User from '@/lib/db/models/user.model'
+import Conversation from '@/lib/db/models/conversation.model'
+import Dispute from '@/lib/db/models/dispute.model'
+import mongoose from 'mongoose'
 import { auth } from '@/auth'
 import { revalidatePath } from 'next/cache'
 import { formatError } from '../utils'
@@ -133,6 +136,39 @@ export async function getVendorStats() {
     }
   } catch (error) {
     return { success: false, message: formatError(error) }
+  }
+}
+
+// Counts for the red badges on the vendor tabs (like WhatsApp's unread
+// counter): unread buyer messages, new orders not yet actioned, and
+// disputes still awaiting an outcome. Cheap queries — polled by the nav.
+export async function getVendorBadgeCounts() {
+  try {
+    const { userId } = await requireSession()
+    await connectToDatabase()
+    const vendorObjectId = new mongoose.Types.ObjectId(userId)
+    const [msgAgg, orderAgg, disputes] = await Promise.all([
+      Conversation.aggregate([
+        { $match: { vendorId: vendorObjectId } },
+        { $unwind: '$messages' },
+        { $match: { 'messages.senderRole': 'buyer', 'messages.readAt': { $exists: false } } },
+        { $count: 'n' },
+      ]),
+      Order.aggregate([
+        { $match: { 'vendorOrders.vendorId': vendorObjectId } },
+        { $unwind: '$vendorOrders' },
+        { $match: { 'vendorOrders.vendorId': vendorObjectId, 'vendorOrders.status': 'pending' } },
+        { $count: 'n' },
+      ]),
+      Dispute.countDocuments({ vendorId: userId, status: { $in: ['open', 'under_review'] } }),
+    ])
+    return {
+      messages: msgAgg[0]?.n ?? 0,
+      orders: orderAgg[0]?.n ?? 0,
+      disputes,
+    }
+  } catch {
+    return { messages: 0, orders: 0, disputes: 0 }
   }
 }
 

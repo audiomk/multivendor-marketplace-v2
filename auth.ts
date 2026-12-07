@@ -17,7 +17,6 @@ declare module 'next-auth' {
         storeName: string
         storeSlug: string
         isApproved: boolean
-        stripeAccountId: string
         commission: number
       } | null
     } & DefaultSession['user']

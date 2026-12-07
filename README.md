@@ -5,7 +5,7 @@
 | Frmework       | Next.js 15, React 19             |
 | UI             | Tailwind, Shadcn, Recharts       |
 | Database       | MongoDB, Mongoose                |
-| Payment        | PayPal, Stripe                   |
+| Payment        | Paynow, EcoCash, PayPal, COD     |
 | Deployment     | Github, Vercel                   |
 | Authentication | Auth.js, Google Auth, Magic Link |
 | Others         | uploadthing, resend, zod, etc    |
@@ -96,7 +96,6 @@ https://next-mongo-ecommerce-final.vercel.app/
 - [17-create-checkout-page](./lessons/17-create-checkout-page.md)
 - [18-place-order](./lessons/18-place-order.md)
 - [19-pay-order-by-paypal](./lessons/19-pay-order-by-paypal.md)
-- [20-pay-order-by-stripe](./lessons/20-pay-order-by-stripe.md)
 - [21-rate-review-products](./lessons/21-rate-review-products.md)
 - [22-create-order-history-page](./lessons/22-create-order-history-page.md)
 - [23-update-user-name](./lessons/23-update-user-name.md)

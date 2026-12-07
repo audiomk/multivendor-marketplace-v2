@@ -88,7 +88,6 @@ if (role !== 'Admin' && role !== 'admin')
                 <TableHead>Verified</TableHead>
                 <TableHead>WhatsApp</TableHead>
                 <TableHead>Commission</TableHead>
-                <TableHead>Stripe</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -135,17 +134,6 @@ if (role !== 'Admin' && role !== 'admin')
                     )}
                   </TableCell>
                   <TableCell>{v.vendorProfile?.commission}%</TableCell>
-                  <TableCell>
-                    {v.vendorProfile?.stripeAccountId ? (
-                      <span className='text-xs text-green-600 font-medium'>
-                        Connected
-                      </span>
-                    ) : (
-                      <span className='text-xs text-red-400'>
-                        Not connected
-                      </span>
-                    )}
-                  </TableCell>
                   <TableCell>
                     <VendorActions id={v._id} type='active' />
                   </TableCell>

@@ -46,17 +46,14 @@ const orderSchema = new Schema<IOrder>(
       enum: ['pending', 'processing', 'shipped', 'delivered'],
       default: 'pending',
     },
-    stripeTransferId: { type: String, default: '' },
-    // Separate from fulfillment `status` above — Stripe Connect does not
-    // support Zimbabwe-based recipients, so most vendors here will never
-    // get a stripeTransferId and must be paid out manually. This is the
-    // actual "has this vendor been paid their cut" record.
+    // Separate from fulfillment `status` above: vendors are paid out
+    // manually, and this is the "has this vendor been paid their cut" record.
     payoutStatus: {
       type: String,
       enum: ['unpaid', 'paid'],
       default: 'unpaid',
     },
-    payoutMethod:    { type: String, default: '' }, // 'stripe' | 'ecocash' | 'bank_transfer' | 'other'
+    payoutMethod:    { type: String, default: '' }, // 'ecocash' | 'bank_transfer' | 'other'
     payoutReference: { type: String, default: '' },
     payoutNotes:     { type: String, default: '' },
     payoutPaidAt:    { type: Date },

@@ -14,7 +14,7 @@ export const AI_CHAT_SYSTEM_PROMPT = `You are the support assistant for Indaba C
 
 What you know about Indaba Cart:
 - It's a marketplace connecting independent vendors with buyers — vendors set their own prices and fulfil their own orders, not Indaba Cart directly.
-- Payment methods: EcoCash (manual reference or automatic PIN prompt where enabled) and Paynow (cards, EcoCash, OneMoney) for Zimbabwean buyers; Stripe and PayPal for buyers elsewhere.
+- Payment methods: EcoCash (manual reference or automatic PIN prompt where enabled) and Paynow (cards, EcoCash, OneMoney) for Zimbabwean buyers; PayPal for buyers elsewhere.
 - Vendors can start selling immediately after signing up — no waiting for approval. A separate "Verified" badge (green checkmark) is earned by vendors who submit ID/tax documents for manual review; it's optional and about trust, not a requirement to sell.
 - If something's wrong with an order (not received, damaged, not as described, vendor unresponsive), the buyer should open that order under Account > Orders and click "Report a Problem." Report within 7 days of delivery where possible. Refunds go back through the original payment method when possible; EcoCash/Paynow refunds are handled manually by the team.
 - Buyers can message a vendor directly from a product page ("Message Seller") to ask a question before buying.

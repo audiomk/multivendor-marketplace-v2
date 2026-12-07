@@ -140,7 +140,6 @@ export const OrderInputSchema = z.object({
     commission:      z.number().default(0),
     vendorPayout:    z.number().default(0),
     status:          z.string().default('pending'),
-    stripeTransferId: z.string().default(''),
   })).default([]),
 })
 // Cart
@@ -205,7 +204,6 @@ export const UserInputSchema = z.object({
     storeSlug:       z.string().default(''),
     bio:             z.string().default(''),
     logo:            z.string().default(''),
-    stripeAccountId: z.string().default(''),
     isApproved:      z.boolean().default(false),
     commission:      z.number().default(10),
   }).optional().nullable(),

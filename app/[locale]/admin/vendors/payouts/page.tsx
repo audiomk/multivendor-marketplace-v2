@@ -46,7 +46,7 @@ export default async function AdminPayoutsPage() {
         vendorPayout:     vo.vendorPayout || 0,
         payoutStatus:     vo.payoutStatus || 'unpaid',
         payoutMethod:     vo.payoutMethod || '',
-        payoutReference:  vo.payoutReference || vo.stripeTransferId || '',
+        payoutReference:  vo.payoutReference || '',
         payoutPaidAt:     vo.payoutPaidAt || null,
         fulfillmentStatus: vo.status || 'pending',
       })
@@ -67,8 +67,7 @@ export default async function AdminPayoutsPage() {
     <div>
       <h1 className='text-2xl font-bold mb-2'>Vendor Payout History</h1>
       <p className='text-sm text-muted-foreground mb-6'>
-        Stripe Connect does not support Zimbabwe-based recipients, so almost every
-        payout here needs to be sent manually (EcoCash, bank transfer) and marked
+        Vendor payouts are sent manually (EcoCash, bank transfer) and marked
         paid below — a blank &quot;Payout&quot; column is money you still owe a vendor.
       </p>
 

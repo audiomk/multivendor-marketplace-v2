@@ -113,7 +113,7 @@ export default function Footer() {
             Accepted Payments
           </p>
           <div className='flex items-center gap-3 flex-wrap'>
-            {['VISA', 'PayPal', 'Stripe', 'EcoCash'].map((method) => (
+            {['VISA', 'PayPal', 'EcoCash'].map((method) => (
               <span
                 key={method}
                 className='bg-white text-black text-xs font-bold
