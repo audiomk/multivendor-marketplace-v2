@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { connectToDatabase } from '@/lib/db'
 import Order from '@/lib/db/models/order.model'
+import { deductStockForOrder } from '@/lib/stock'
 import { splitOrderByVendor } from '@/lib/actions/payment.actions'
 
 // SCAFFOLD — receives EcoCash's async payment confirmation. The auth check
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
         pricePaid: order.paymentResult?.pricePaid ?? '',
       }
       await order.save()
+      await deductStockForOrder(order._id.toString())
       await splitOrderByVendor(order._id.toString())
     }
 

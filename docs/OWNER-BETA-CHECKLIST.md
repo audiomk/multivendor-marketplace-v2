@@ -12,7 +12,7 @@ friendlier page at `/beta-test` (share that link on WhatsApp).
   - [ ] Paynow integration id/key. While Paynow is in **test mode** also set `PAYNOW_TEST_AUTH_EMAIL` to the merchant's registered Paynow email; remove it once the integration is live
   - [ ] `NEXT_PUBLIC_ECOCASH_NUMBER` and `NEXT_PUBLIC_ECOCASH_NAME`
   - [ ] `ANTHROPIC_API_KEY` (only when you want the AI chat live)
-- [ ] **Atlas**: cluster running; add an uptime ping on `/api/health` so the free cluster doesn't pause again
+- [x] **Atlas**: uptime ping on `/api/health` every 10 min runs from GitHub Actions (`.github/workflows/uptime.yml`); GitHub emails you if it fails
 - [ ] **Admin login works** on the live site (`/admin` loads after signing in)
 - [ ] Contact Us, About, Privacy, Returns pages show real details (done — re-read them once)
 - [ ] Decide what to do with the seeded demo products (kept for now; vendors will see them)
@@ -45,5 +45,5 @@ Use a private/incognito window for "buyer", your normal one for admin.
 ## D. Known gaps (decide before wider launch)
 - [ ] Rate limiting is per server instance (fine for beta)
 - [ ] Settings cache is per instance; after changing settings, expect a short delay
-- [ ] No automated uptime/error alerts until Sentry/uptime accounts are added
+- [ ] Uptime alerts come from the GitHub Actions check; no error tracking (Sentry) yet
 - [ ] Zimswitch and direct EcoCash API are scaffolds (manual EcoCash reference flow is what works today)

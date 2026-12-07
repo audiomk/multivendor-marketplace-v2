@@ -3,6 +3,7 @@ import { Document, Model, model, models, Schema } from 'mongoose'
 
 export interface IOrder extends Document, IOrderInput {
   _id: string
+  stockDeducted?: boolean
   createdAt: Date
   updatedAt: Date
 }
@@ -81,6 +82,8 @@ const orderSchema = new Schema<IOrder>(
     paidAt: { type: Date },
     isDelivered: { type: Boolean, required: true, default: false },
     deliveredAt: { type: Date },
+    // Set once this order's items have been taken out of stock (lib/stock.ts).
+    stockDeducted: { type: Boolean, default: false },
     createdAt: { type: Date, default: Date.now },
   },
   {

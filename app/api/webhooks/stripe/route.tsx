@@ -3,6 +3,7 @@ import Stripe from 'stripe'
 
 import { sendPurchaseReceipt } from '@/emails'
 import Order from '@/lib/db/models/order.model'
+import { deductStockForOrder } from '@/lib/stock'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string)
 
@@ -32,6 +33,7 @@ export async function POST(req: NextRequest) {
       pricePaid: (pricePaidInCents / 100).toFixed(2),
     }
     await order.save()
+    await deductStockForOrder(order._id.toString())
     try {
       await sendPurchaseReceipt({ order })
     } catch (err) {

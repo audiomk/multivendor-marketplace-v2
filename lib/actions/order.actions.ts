@@ -15,6 +15,7 @@ import { DateRange } from 'react-day-picker'
 import Product from '../db/models/product.model'
 import User from '../db/models/user.model'
 import mongoose from 'mongoose'
+import { deductStockForOrder, restoreStockForOrder } from '../stock'
 import { getSetting } from './setting.actions'
 import { checkAdmin } from './auth-guards'
 
@@ -29,9 +30,17 @@ export const createOrder = async (clientSideCart: Cart) => {
       clientSideCart,
       session.user.id!
     )
-    // Cash On Delivery has no payment step, so hand the order to the sellers
-    // and email the buyer now. (Online methods do both once payment lands.)
+    // Cash On Delivery has no payment step, so reserve the stock, hand the
+    // order to the sellers and email the buyer now. (Online methods do all
+    // three once payment lands.)
     if (createdOrder.paymentMethod === 'Cash On Delivery') {
+      try {
+        await deductStockForOrder(createdOrder._id.toString(), { strict: true })
+      } catch (e) {
+        // Sold out between cart and checkout: don't leave a phantom order.
+        await Order.deleteOne({ _id: createdOrder._id })
+        throw e
+      }
       try {
         await splitOrderByVendor(createdOrder._id.toString())
         const full = await Order.findById(createdOrder._id).populate('user', 'name email')
@@ -118,8 +127,8 @@ export async function updateOrderToPaid(orderId: string) {
     order.isPaid = true
     order.paidAt = new Date()
     await order.save()
-    if (!process.env.MONGODB_URI?.startsWith('mongodb://localhost'))
-      await updateProductStock(order._id)
+    // No-op for Cash On Delivery orders — their stock left at checkout.
+    await deductStockForOrder(order._id.toString())
 
     // Split order by vendor
     await splitOrderByVendor(orderId)
@@ -129,40 +138,6 @@ export async function updateOrderToPaid(orderId: string) {
     return { success: true, message: 'Order paid successfully' }
   } catch (err) {
     return { success: false, message: formatError(err) }
-  }
-}
-const updateProductStock = async (orderId: string) => {
-  const session = await mongoose.connection.startSession()
-
-  try {
-    session.startTransaction()
-    const opts = { session }
-
-    const order = await Order.findOneAndUpdate(
-      { _id: orderId },
-      { isPaid: true, paidAt: new Date() },
-      opts
-    )
-    if (!order) throw new Error('Order not found')
-
-    for (const item of order.items) {
-      const product = await Product.findById(item.product).session(session)
-      if (!product) throw new Error('Product not found')
-
-      product.countInStock -= item.quantity
-      await Product.updateOne(
-        { _id: product._id },
-        { countInStock: product.countInStock },
-        opts
-      )
-    }
-    await session.commitTransaction()
-    session.endSession()
-    return true
-  } catch (error) {
-    await session.abortTransaction()
-    session.endSession()
-    throw error
   }
 }
 export async function deliverOrder(orderId: string) {
@@ -190,6 +165,8 @@ export async function deleteOrder(id: string) {
   try {
     await checkAdmin()
     await connectToDatabase()
+    // Give the items back to stock if they were taken and never delivered.
+    await restoreStockForOrder(id)
     const res = await Order.findByIdAndDelete(id)
     if (!res) throw new Error('Order not found')
     revalidatePath('/admin/orders')
@@ -359,6 +336,7 @@ export async function approvePayPalOrder(
         captureData.purchase_units[0]?.payments?.captures[0]?.amount?.value,
     }
     await order.save()
+    await deductStockForOrder(orderId)
 
     // Split order by vendor and trigger Stripe payouts
     await splitOrderByVendor(orderId)

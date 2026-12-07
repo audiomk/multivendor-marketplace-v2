@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { connectToDatabase } from '@/lib/db'
 import Order from '@/lib/db/models/order.model'
+import { deductStockForOrder } from '@/lib/stock'
 import { getZimswitchPaymentStatus, isZimswitchSuccessCode } from '@/lib/zimswitch'
 import { splitOrderByVendor } from '@/lib/actions/payment.actions'
 
@@ -36,6 +37,7 @@ export async function GET(req: Request) {
           pricePaid: order.paymentResult?.pricePaid ?? '',
         }
         await order.save()
+        await deductStockForOrder(order._id.toString())
         await splitOrderByVendor(order._id.toString())
       }
     }
