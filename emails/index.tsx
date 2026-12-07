@@ -2,7 +2,7 @@ import { Resend } from 'resend'
 import PurchaseReceiptEmail from './purchase-receipt'
 import { IOrder } from '@/lib/db/models/order.model'
 import AskReviewOrderItemsEmail from './ask-review-order-items'
-import { SENDER_EMAIL, SENDER_NAME } from '@/lib/constants'
+import { SENDER_EMAIL, SENDER_NAME, SUPPORT_EMAIL } from '@/lib/constants'
 import VendorApprovedEmail from './vendor-approved'
 import VendorNewOrderEmail from './vendor-new-order' // Ensure this template file exists in emails/
 
@@ -11,8 +11,9 @@ const resend = new Resend(process.env.RESEND_API_KEY as string)
 // Resend reports failures (unverified sender domain, bad key, sandbox
 // recipient limits) in the returned `error` rather than throwing, so
 // without this a failed email vanishes silently. Logged to Vercel logs.
+// Replies go to the support inbox — the sender address has no mailbox.
 async function sendEmail(payload: Parameters<typeof resend.emails.send>[0]) {
-  const res = await resend.emails.send(payload)
+  const res = await resend.emails.send({ replyTo: SUPPORT_EMAIL, ...payload })
   if (res.error) {
     console.error('Email failed:', payload.subject, '->', res.error.name, res.error.message)
   }

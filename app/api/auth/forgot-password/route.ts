@@ -3,7 +3,7 @@ import { connectToDatabase } from '@/lib/db'
 import User from '@/lib/db/models/user.model'
 import crypto from 'crypto'
 import { Resend } from 'resend'
-import { SENDER_EMAIL, SENDER_NAME } from '@/lib/constants'
+import { SENDER_EMAIL, SENDER_NAME, SUPPORT_EMAIL } from '@/lib/constants'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
@@ -47,6 +47,7 @@ export async function POST(req: Request) {
 
     const sent = await resend.emails.send({
       from:    `${SENDER_NAME} <${SENDER_EMAIL}>`,
+      replyTo: SUPPORT_EMAIL,
       to:      email,
       subject: 'Reset your Indaba Cart password',
       html: `

@@ -16,6 +16,8 @@ RESEND_API_KEY=
 # The default onboarding@resend.dev only delivers to the Resend account owner.
 SENDER_EMAIL=
 SENDER_NAME=
+# Where customer replies to site emails go. Defaults to support@indabacart.com.
+SUPPORT_EMAIL=
 
 # UPLOADTHING
 UPLOADTHING_TOKEN=
