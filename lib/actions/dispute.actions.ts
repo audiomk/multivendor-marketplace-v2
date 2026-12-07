@@ -7,6 +7,7 @@ import { auth } from '@/auth'
 import { revalidatePath } from 'next/cache'
 import { formatError } from '../utils'
 import { checkAdmin } from './auth-guards'
+import { notify, shortOrderId } from '../notify'
 
 async function requireUserId() {
   const session = await auth()
@@ -60,6 +61,39 @@ export async function getAllDisputes() {
   }
 }
 
+const DISPUTE_STATUS_TEXT: Record<string, string> = {
+  under_review: 'is being reviewed by the Indaba Cart team',
+  resolved: 'has been resolved',
+  rejected: 'was closed without action',
+}
+
+async function notifyDisputeUpdate(dispute: any, status: string, resolution?: string) {
+  const num = shortOrderId(dispute.orderId)
+  const text = DISPUTE_STATUS_TEXT[status]
+  if (!text) return
+  const outcome = resolution?.trim() ? `\nOutcome: ${resolution.trim()}` : ''
+  await notify({
+    userId: String(dispute.buyerId),
+    type: 'dispute',
+    title: `Your report on order #${num} ${text}`,
+    body: `Reason: ${dispute.reason}${outcome}`,
+    link: '/account/disputes',
+    dedupeKey: `dispute:${dispute._id}:${status}`,
+    email: { buttonText: 'View your report' },
+  })
+  if (status === 'resolved' || status === 'rejected') {
+    await notify({
+      userId: String(dispute.vendorId),
+      type: 'dispute',
+      title: `Report on order #${num} ${text}`,
+      body: `Reason: ${dispute.reason}${outcome}`,
+      link: '/vendor/disputes',
+      dedupeKey: `dispute:${dispute._id}:${status}`,
+      email: { buttonText: 'View the report' },
+    })
+  }
+}
+
 export async function updateDisputeStatus({
   disputeId,
   status,
@@ -72,11 +106,12 @@ export async function updateDisputeStatus({
   try {
     await checkAdmin()
     await connectToDatabase()
-    await Dispute.findByIdAndUpdate(disputeId, {
+    const dispute = (await Dispute.findByIdAndUpdate(disputeId, {
       status,
       resolution: resolution || '',
       resolvedAt: ['resolved', 'rejected'].includes(status) ? new Date() : undefined,
-    })
+    }, { new: true }).lean()) as any
+    if (dispute) await notifyDisputeUpdate(dispute, status, resolution)
     revalidatePath('/admin/disputes')
     return { success: true, message: 'Dispute updated' }
   } catch (error) {

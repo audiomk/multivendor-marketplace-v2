@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server'
 import { connectToDatabase } from '@/lib/db'
 import Order from '@/lib/db/models/order.model'
-import { deductStockForOrder } from '@/lib/stock'
+import { handleOrderPaid } from '@/lib/order-paid'
 import { getZimswitchPaymentStatus, isZimswitchSuccessCode } from '@/lib/zimswitch'
-import { splitOrderByVendor } from '@/lib/actions/payment.actions'
 
 // The widget (paymentWidgets.js) redirects the browser back here with
 // ?resourcePath=... — VERIFY the exact query param names against the real
@@ -37,8 +36,8 @@ export async function GET(req: Request) {
           pricePaid: order.paymentResult?.pricePaid ?? '',
         }
         await order.save()
-        await deductStockForOrder(order._id.toString())
-        await splitOrderByVendor(order._id.toString())
+        // Stock, seller hand-off, receipt and notifications.
+        await handleOrderPaid(order._id.toString())
       }
     }
 

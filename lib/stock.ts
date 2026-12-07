@@ -9,6 +9,7 @@
 // Marking a COD order paid later finds the flag set and does nothing.
 import Order from './db/models/order.model'
 import Product from './db/models/product.model'
+import { notify } from './notify'
 
 type Line = { product: unknown; quantity: number; name?: string }
 
@@ -52,7 +53,37 @@ export async function deductStockForOrder(
     await Order.updateOne({ _id: orderId }, { $set: { stockDeducted: false } })
     throw err
   }
+  await notifyLowStock(orderId, items)
   return true
+}
+
+const LOW_STOCK = 3
+
+// Tell the seller when this sale left a product sold out or nearly so.
+async function notifyLowStock(orderId: string, items: Line[]) {
+  try {
+    const ids = items.map((i) => i.product)
+    const products = (await Product.find({ _id: { $in: ids }, countInStock: { $lte: LOW_STOCK } })
+      .select('name vendorId countInStock')
+      .lean()) as unknown as { _id: unknown; name: string; vendorId?: unknown; countInStock: number }[]
+    for (const p of products) {
+      if (!p.vendorId) continue
+      const soldOut = p.countInStock <= 0
+      await notify({
+        userId: String(p.vendorId),
+        type: 'stock',
+        title: soldOut ? `Sold out: ${p.name}` : `Low stock: ${p.name} (${p.countInStock} left)`,
+        body: soldOut
+          ? 'Buyers can\'t order it until you add more stock.'
+          : 'Add more stock soon so you don\'t miss sales.',
+        link: `/vendor/products/${String(p._id)}/edit`,
+        dedupeKey: `stock:${String(p._id)}:${orderId}`,
+        email: soldOut,
+      })
+    }
+  } catch (e) {
+    console.error('Low-stock notification failed:', e)
+  }
 }
 
 // Put stock back for an order that is being removed before delivery

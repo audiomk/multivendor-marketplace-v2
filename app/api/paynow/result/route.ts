@@ -1,7 +1,6 @@
 import { connectToDatabase } from '@/lib/db'
 import Order from '@/lib/db/models/order.model'
-import { deductStockForOrder } from '@/lib/stock'
-import { splitOrderByVendor } from '@/lib/actions/payment.actions'
+import { handleOrderPaid } from '@/lib/order-paid'
 import { createPaynowInstance } from '@/lib/paynow'
 
 export async function POST(req: Request) {
@@ -31,9 +30,8 @@ export async function POST(req: Request) {
           pricePaid: order.paymentResult?.pricePaid ?? '',
         }
         await order.save()
-        await deductStockForOrder(order._id.toString())
-
-        await splitOrderByVendor(order._id.toString())
+        // Stock, seller hand-off, receipt and notifications.
+        await handleOrderPaid(order._id.toString())
         console.log(`Order ${order._id} paid and split via Paynow`)
       }
     }

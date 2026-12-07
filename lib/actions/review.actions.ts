@@ -13,6 +13,7 @@ import { formatError } from '../utils'
 import { ReviewInputSchema } from '../validator'
 import { IReviewDetails } from '@/types'
 import { getSetting } from './setting.actions'
+import { notify } from '../notify'
 
 export async function createUpdateReview({
   data,
@@ -51,8 +52,19 @@ export async function createUpdateReview({
         // data: JSON.parse(JSON.stringify(existReview)),
       }
     } else {
-      await Review.create(review)
+      const created = await Review.create(review)
       await updateProductReview(review.product)
+      const p = (await Product.findById(review.product).select('name slug vendorId').lean()) as any
+      if (p?.vendorId && String(p.vendorId) !== String(review.user)) {
+        await notify({
+          userId: String(p.vendorId),
+          type: 'review',
+          title: `New ${review.rating}★ review on ${p.name}`,
+          body: review.title ? `“${review.title}”` : '',
+          link: `/product/${p.slug}`,
+          dedupeKey: `review:${created._id}`,
+        })
+      }
       revalidatePath(path)
       return {
         success: true,

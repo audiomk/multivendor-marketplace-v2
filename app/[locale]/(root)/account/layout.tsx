@@ -3,6 +3,7 @@ import Link from 'next/link'
 
 // 1. Defined the navigation items (including your new link)
 const navItems = [
+  { title: 'Notifications', href: '/account/notifications' },
   { title: 'Verify Identity', href: '/account/verification' },
   { title: 'Wishlist', href: '/account/wishlist' },
   { title: 'Messages', href: '/account/messages' },

@@ -57,21 +57,21 @@ export function isWhatsAppApiConfigured() {
   return Boolean(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID)
 }
 
-// SCAFFOLD — sends a pre-approved template message via Meta's Cloud API.
-// "new_order" is a placeholder template name; you must create and get a
-// template approved in Meta Business Manager before this call will succeed,
-// and the {{1}}/{{2}}/{{3}} placeholders below must match that template's
-// actual variable layout.
-export async function sendWhatsAppOrderNotification({
+// Sends a pre-approved template message via Meta's Cloud API. Each template
+// name used here must be created and approved in Meta Business Manager, with
+// body variables {{1}}, {{2}}, ... in the same order as `params`:
+//   new_order    — {{1}} store name, {{2}} order number, {{3}} payout
+//   new_message  — {{1}} store name, {{2}} buyer name
+//   new_dispute  — {{1}} store name, {{2}} order number
+// Fails gracefully (returns success:false) until WHATSAPP_* env vars are set.
+export async function sendWhatsAppTemplate({
   toPhone,
-  storeName,
-  orderShortId,
-  vendorPayout,
+  template,
+  params,
 }: {
   toPhone: string
-  storeName: string
-  orderShortId: string
-  vendorPayout: number
+  template: string
+  params: string[]
 }): Promise<{ success: boolean; message?: string }> {
   if (!isWhatsAppApiConfigured()) {
     return {
@@ -80,7 +80,6 @@ export async function sendWhatsAppOrderNotification({
     }
   }
 
-  const to = formatWhatsAppNumber(toPhone)
   const res = await fetch(
     `https://graph.facebook.com/v20.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
     {
@@ -91,19 +90,15 @@ export async function sendWhatsAppOrderNotification({
       },
       body: JSON.stringify({
         messaging_product: 'whatsapp',
-        to,
+        to: formatWhatsAppNumber(toPhone),
         type: 'template',
         template: {
-          name: 'new_order',
+          name: template,
           language: { code: 'en_US' },
           components: [
             {
               type: 'body',
-              parameters: [
-                { type: 'text', text: storeName },
-                { type: 'text', text: orderShortId },
-                { type: 'text', text: `$${vendorPayout.toFixed(2)}` },
-              ],
+              parameters: params.map((text) => ({ type: 'text', text })),
             },
           ],
         },
@@ -113,8 +108,26 @@ export async function sendWhatsAppOrderNotification({
 
   if (!res.ok) {
     const body = await res.text()
-    console.error('WhatsApp send failed:', body)
+    console.error(`WhatsApp send failed (${template}):`, body)
     return { success: false, message: 'WhatsApp send failed' }
   }
   return { success: true }
+}
+
+export async function sendWhatsAppOrderNotification({
+  toPhone,
+  storeName,
+  orderShortId,
+  vendorPayout,
+}: {
+  toPhone: string
+  storeName: string
+  orderShortId: string
+  vendorPayout: number
+}) {
+  return sendWhatsAppTemplate({
+    toPhone,
+    template: 'new_order',
+    params: [storeName, orderShortId, `$${vendorPayout.toFixed(2)}`],
+  })
 }

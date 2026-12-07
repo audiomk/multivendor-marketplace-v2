@@ -3,6 +3,8 @@ import { auth } from '@/auth'
 import { connectToDatabase } from '@/lib/db'
 import Dispute from '@/lib/db/models/dispute.model'
 import Order from '@/lib/db/models/order.model'
+import User from '@/lib/db/models/user.model'
+import { notify, notifyAdmins, shortOrderId } from '@/lib/notify'
 
 export async function POST(req: Request) {
   try {
@@ -40,6 +42,29 @@ export async function POST(req: Request) {
       vendorId,
       reason,
       details,
+    })
+
+    const num = shortOrderId(orderId)
+    const vendor = (await User.findById(vendorId).select('name vendorProfile').lean()) as any
+    const store = vendor?.vendorProfile?.storeName || vendor?.name || 'your store'
+    const summary = `Reason: ${String(reason).slice(0, 100)}\n${String(details).slice(0, 300)}`
+    await notify({
+      userId: String(vendorId),
+      type: 'dispute',
+      title: `A buyer reported a problem with order #${num}`,
+      body: `${summary}\nPlease reply to the buyer quickly — the Indaba Cart team will review it.`,
+      link: '/vendor/disputes',
+      dedupeKey: `dispute-opened:${dispute._id}`,
+      email: { buttonText: 'View the report' },
+      whatsapp: { template: 'new_dispute', params: [store, num] },
+    })
+    await notifyAdmins({
+      type: 'dispute',
+      title: `New problem report on order #${num} (${store})`,
+      body: summary,
+      link: '/admin/disputes',
+      dedupeKey: `dispute-opened:${dispute._id}`,
+      email: { buttonText: 'Review it' },
     })
 
     return NextResponse.json({ success: true, disputeId: dispute._id })

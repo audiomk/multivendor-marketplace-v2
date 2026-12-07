@@ -7,6 +7,8 @@ import Link from 'next/link'
 import { Card, CardContent } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { Button } from '@/components/ui/button'
+import { getEmailNotificationsSetting } from '@/lib/actions/notification.actions'
+import EmailNotificationsToggle from './email-notifications-toggle'
 
 const PAGE_TITLE = 'Login & Security'
 export const metadata: Metadata = {
@@ -14,6 +16,7 @@ export const metadata: Metadata = {
 }
 export default async function ProfilePage() {
   const session = await auth()
+  const emailOn = await getEmailNotificationsSetting()
   return (
     <div className='mb-24'>
       <SessionProvider session={session}>
@@ -69,6 +72,10 @@ export default async function ProfilePage() {
                 </Button>
               </Link>
             </div>
+          </CardContent>
+          <Separator />
+          <CardContent className='p-4'>
+            <EmailNotificationsToggle initial={emailOn} />
           </CardContent>
         </Card>
       </SessionProvider>

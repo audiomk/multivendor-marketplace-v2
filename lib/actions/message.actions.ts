@@ -8,6 +8,8 @@ import { auth } from '@/auth'
 import { revalidatePath } from 'next/cache'
 import { formatError } from '../utils'
 import { checkRateLimit } from '../rate-limit'
+import User from '@/lib/db/models/user.model'
+import { notify, markNotificationsReadByLink } from '../notify'
 
 async function requireUserId() {
   const session = await auth()
@@ -71,6 +73,12 @@ export async function sendMessage({
       : null
     if (!senderRole) throw new Error('Unauthorized')
 
+    // Alert the other side only if they'd already read everything we sent
+    // before — i.e. at most one alert per chat until they open it.
+    const alreadyWaiting = (conversation.messages as any[]).some(
+      (m) => m.senderRole === senderRole && !m.readAt
+    )
+
     conversation.messages.push({
       senderId: userId,
       senderRole,
@@ -79,6 +87,37 @@ export async function sendMessage({
     } as any)
     conversation.lastMessageAt = new Date()
     await conversation.save()
+
+    if (!alreadyWaiting) {
+      const convId = conversation._id.toString()
+      const snippet = body.trim().slice(0, 140)
+      const sender = (await User.findById(userId).select('name vendorProfile').lean()) as any
+      if (senderRole === 'buyer') {
+        const vendor = (await User.findById(conversation.vendorId).select('name vendorProfile').lean()) as any
+        const buyerName = sender?.name || 'A buyer'
+        await notify({
+          userId: conversation.vendorId.toString(),
+          type: 'message',
+          title: `New message from ${buyerName}`,
+          body: snippet,
+          link: `/vendor/messages/${convId}`,
+          email: { buttonText: 'Reply now' },
+          whatsapp: {
+            template: 'new_message',
+            params: [vendor?.vendorProfile?.storeName || vendor?.name || 'your store', buyerName],
+          },
+        })
+      } else {
+        const storeName = sender?.vendorProfile?.storeName || sender?.name || 'The seller'
+        await notify({
+          userId: conversation.buyerId.toString(),
+          type: 'message',
+          title: `${storeName} replied to your message`,
+          body: snippet,
+          link: `/account/messages/${convId}`,
+        })
+      }
+    }
 
     revalidatePath('/account/messages')
     revalidatePath('/vendor/messages')
@@ -139,6 +178,10 @@ export async function getConversation(conversationId: string) {
       { _id: conversationId },
       { $set: { 'messages.$[elem].readAt': new Date() } },
       { arrayFilters: [{ 'elem.senderRole': { $ne: myRole }, 'elem.readAt': { $exists: false } }] }
+    )
+    await markNotificationsReadByLink(
+      userId,
+      myRole === 'buyer' ? `/account/messages/${conversationId}` : `/vendor/messages/${conversationId}`
     )
 
     return { success: true, data: { ...conversation, myRole } }

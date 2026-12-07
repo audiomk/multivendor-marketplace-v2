@@ -2,6 +2,7 @@ import Image from 'next/image'
 import NextLink from 'next/link'
 import React from 'react'
 import Menu from '@/components/shared/header/menu'
+import NotificationBell from '@/components/shared/header/notification-bell'
 import { VendorNav } from './vendor-nav'
 import { getSetting } from '@/lib/actions/setting.actions'
 import { auth } from '@/auth'
@@ -46,6 +47,7 @@ export default async function VendorLayout({
           </NextLink>
           <VendorNav className='mx-6 hidden md:flex' />
           <div className='ml-auto flex items-center space-x-4'>
+            <NotificationBell signedIn />
             <Menu />
           </div>
         </div>

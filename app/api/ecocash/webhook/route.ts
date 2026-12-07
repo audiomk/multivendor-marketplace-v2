@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server'
 import { connectToDatabase } from '@/lib/db'
 import Order from '@/lib/db/models/order.model'
-import { deductStockForOrder } from '@/lib/stock'
-import { splitOrderByVendor } from '@/lib/actions/payment.actions'
+import { handleOrderPaid } from '@/lib/order-paid'
 
 // SCAFFOLD — receives EcoCash's async payment confirmation. The auth check
 // below (a shared secret header) is a placeholder: EcoCash's real webhook
@@ -37,8 +36,8 @@ export async function POST(req: Request) {
         pricePaid: order.paymentResult?.pricePaid ?? '',
       }
       await order.save()
-      await deductStockForOrder(order._id.toString())
-      await splitOrderByVendor(order._id.toString())
+      // Stock, seller hand-off, receipt and notifications.
+        await handleOrderPaid(order._id.toString())
     }
 
     return NextResponse.json({ received: true })

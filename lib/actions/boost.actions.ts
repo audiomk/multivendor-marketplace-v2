@@ -8,6 +8,8 @@ import { auth } from '@/auth'
 import { revalidatePath } from 'next/cache'
 import { formatError } from '../utils'
 import { checkAdmin } from './auth-guards'
+import { notify, notifyAdmins } from '../notify'
+import { SUPPORT_EMAIL } from '../constants'
 import { BOOST_TIERS, BoostTier, calculateBoostPrice } from '../boost'
 
 async function requireSession() {
@@ -98,6 +100,13 @@ export async function submitBoostPaymentReference({
     boost.paymentMethod = method
     boost.paymentReference = reference.trim()
     await boost.save()
+    await notifyAdmins({
+      type: 'boost_reference',
+      title: `Boost payment to confirm ($${Number(boost.price).toFixed(2)})`,
+      body: `${method} reference: ${reference.trim()}`,
+      link: '/admin/boosts',
+      dedupeKey: `boost-ref:${boost._id}:${reference.trim()}`,
+    })
 
     revalidatePath('/vendor/boost')
     return { success: true, message: 'Payment reference submitted — waiting for confirmation' }
@@ -166,9 +175,17 @@ export async function confirmBoostPayment(boostId: string) {
     boost.expiresAt = expiresAt
     await boost.save()
 
-    await Product.findByIdAndUpdate(boost.productId, {
+    const boosted = (await Product.findByIdAndUpdate(boost.productId, {
       boostTier: boost.tier,
       boostedUntil: expiresAt,
+    }).select('name').lean()) as any
+    await notify({
+      userId: String(boost.vendorId),
+      type: 'boost',
+      title: `Your boost is live: ${boosted?.name || 'your product'}`,
+      body: `${BOOST_TIERS[boost.tier].label} until ${expiresAt.toDateString()}.`,
+      link: '/vendor/boost',
+      dedupeKey: `boost-live:${boost._id}`,
     })
 
     revalidatePath('/admin/boosts')
@@ -195,6 +212,14 @@ export async function revokeBoost(boostId: string) {
       { _id: boost.productId, boostTier: boost.tier },
       { boostTier: null, boostedUntil: null }
     )
+    await notify({
+      userId: String(boost.vendorId),
+      type: 'boost',
+      title: 'A boost was cancelled',
+      body: `If you have questions, email ${SUPPORT_EMAIL}.`,
+      link: '/vendor/boost',
+      dedupeKey: `boost-cancelled:${boost._id}`,
+    })
 
     revalidatePath('/admin/boosts')
     revalidatePath('/')

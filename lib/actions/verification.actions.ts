@@ -6,6 +6,7 @@ import { auth } from '@/auth'
 import { revalidatePath } from 'next/cache'
 import { formatError } from '../utils'
 import { checkAdmin } from './auth-guards'
+import { notify, notifyAdmins } from '../notify'
 
 async function requireUser() {
   const session = await auth()
@@ -28,6 +29,17 @@ async function ensureVerification(userId: string) {
   }
 }
 
+async function notifyVerificationSubmitted(userId: string) {
+  const u = (await User.findById(userId).select('name vendorProfile').lean()) as any
+  const who = u?.vendorProfile?.storeName || u?.name || 'A user'
+  await notifyAdmins({
+    type: 'verification_submitted',
+    title: `Verification documents from ${who}`,
+    body: 'Documents are waiting for your review.',
+    link: '/admin/verifications',
+  })
+}
+
 export async function submitIdVerification({
   idFrontUrl,
   idBackUrl,
@@ -48,6 +60,7 @@ export async function submitIdVerification({
       }
     })
     revalidatePath('/vendor/verification')
+    await notifyVerificationSubmitted(userId)
     return { success: true, message: 'ID submitted for review' }
   } catch (error) {
     return { success: false, message: formatError(error) }
@@ -74,6 +87,7 @@ export async function submitTaxVerification({
       }
     })
     revalidatePath('/vendor/verification')
+    await notifyVerificationSubmitted(userId)
     return { success: true, message: 'Tax document submitted for review' }
   } catch (error) {
     return { success: false, message: formatError(error) }
@@ -97,6 +111,7 @@ export async function submitSelfieVerification({
       }
     })
     revalidatePath('/vendor/verification')
+    await notifyVerificationSubmitted(userId)
     return { success: true, message: 'Selfie submitted for review' }
   } catch (error) {
     return { success: false, message: formatError(error) }
@@ -120,6 +135,7 @@ export async function submitBuyerIdVerification({
       }
     })
     revalidatePath('/account')
+    await notifyVerificationSubmitted(userId)
     return { success: true, message: 'ID submitted for review' }
   } catch (error) {
     return { success: false, message: formatError(error) }
@@ -178,6 +194,24 @@ export async function adminReviewVerification({
         $set: { 'verification.isVerified': true }
       })
     }
+
+    const label = type === 'id' ? 'ID' : type === 'tax' ? 'tax document' : 'selfie'
+    const isVendorUser = !!(await User.exists({ _id: userId, role: 'vendor' }))
+    const fullyVerified = status === 'approved' && v?.idStatus === 'approved' &&
+      v?.taxStatus === 'approved' && v?.selfieStatus === 'approved'
+    await notify({
+      userId,
+      type: 'verification',
+      title: fullyVerified
+        ? 'You\'re verified! Your green badge is now showing'
+        : status === 'approved'
+          ? `Your ${label} was approved`
+          : `Your ${label} was not approved`,
+      body: status === 'rejected'
+        ? (rejectReason ? `Reason: ${rejectReason}. ` : '') + 'You can upload it again.'
+        : '',
+      link: isVendorUser ? '/vendor/verification' : '/account/verification',
+    })
 
     revalidatePath('/admin/verifications')
     return { success: true, message: `${type} ${status}` }

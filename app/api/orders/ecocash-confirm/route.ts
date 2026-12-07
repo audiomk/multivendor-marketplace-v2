@@ -3,6 +3,7 @@ import { connectToDatabase } from '@/lib/db'
 import Order from '@/lib/db/models/order.model'
 import { auth } from '@/auth'
 import { checkRateLimit } from '@/lib/rate-limit'
+import { notify, notifyAdmins, shortOrderId } from '@/lib/notify'
 
 export async function POST(req: Request) {
   try {
@@ -56,6 +57,25 @@ export async function POST(req: Request) {
       pricePaid: '0',
     }
     await order.save()
+
+    const ref = reference.trim()
+    const num = shortOrderId(order._id)
+    await notify({
+      userId: session.user.id!,
+      type: 'ecocash_pending',
+      title: `EcoCash reference received for order #${num}`,
+      body: "We're checking your payment. You'll get a notification once it's confirmed.",
+      link: `/account/orders/${order._id}`,
+      dedupeKey: `ecocash-pending:${order._id}:${ref}`,
+    })
+    await notifyAdmins({
+      type: 'ecocash_to_confirm',
+      title: `EcoCash payment to confirm — order #${num}`,
+      body: `Reference: ${ref}\nAmount due: $${Number(order.totalPrice).toFixed(2)}\nCheck your EcoCash statement, then mark the order paid.`,
+      link: `/admin/orders/${order._id}`,
+      dedupeKey: `ecocash:${order._id}:${ref}`,
+      email: { buttonText: 'Open order' },
+    })
 
     return NextResponse.json({
       success: true,

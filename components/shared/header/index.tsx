@@ -1,12 +1,13 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import {
-  Bell, Camera, Flame, HelpCircle, Heart, History,
+  Camera, Flame, HelpCircle, Heart, History,
   Info, Sparkles, Star, Store, Trophy,
 } from 'lucide-react'
 import { auth } from '@/auth'
 import { getAllCategories } from '@/lib/actions/product.actions'
 import Menu from './menu'
+import NotificationBell from './notification-bell'
 import Search from './search'
 import data from '@/lib/data'
 import Sidebar from './sidebar'
@@ -94,13 +95,7 @@ export default async function Header() {
           </Link>
 
           <div className='flex items-center gap-0.5 text-white shrink-0'>
-            <Link
-              href='/account/notifications'
-              aria-label='Notifications'
-              className='header-button relative p-2 hover:text-[#FABB02] transition-colors'
-            >
-              <Bell className='w-5 h-5' />
-            </Link>
+            <NotificationBell signedIn={!!session?.user} />
             <Link
               href='/account/wishlist'
               aria-label='Wishlist'

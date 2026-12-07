@@ -1,3 +1,4 @@
+import NotificationBell from '@/components/shared/header/notification-bell'
 import Image from 'next/image'
 import Link from 'next/link'
 import React from 'react'
@@ -36,6 +37,7 @@ export default async function AdminLayout({
             </Link>
             <AdminNav className='mx-6 hidden md:flex' />
             <div className='ml-auto flex items-center space-x-4'>
+              <NotificationBell signedIn />
               <Menu forAdmin />
             </div>
           </div>

@@ -31,6 +31,10 @@ Use a private/incognito window for "buyer", your normal one for admin.
 - [ ] Vendor changes an order status; the buyer sees it
 - [ ] Buyer ↔ vendor chat works both ways
 - [ ] Open a dispute; it shows in Admin → Disputes
+- [ ] Notifications: the bell shows a red count for a new message, order, status change and dispute; opening the chat or `/account/notifications` clears it
+- [ ] Notification emails arrive (vendor: new message, problem report; buyer: shipped, report update; support@: EcoCash reference, new report)
+- [ ] Account → Login & Security → "Email me about orders and messages" turns those emails off (the bell keeps working)
+- [ ] WhatsApp alerts (once Meta is set up): create and get approved the templates `new_order` ({{1}} store, {{2}} order no., {{3}} payout), `new_message` ({{1}} store, {{2}} buyer name) and `new_dispute` ({{1}} store, {{2}} order no.)
 - [ ] Boost a product; approve it in Admin → Boosts
 - [ ] Logged out, open `/admin`, `/vendor`, `/account` → you are sent to sign-in
 - [ ] Logged out, open an order link (`/account/orders/<id>`) → 404, not the order

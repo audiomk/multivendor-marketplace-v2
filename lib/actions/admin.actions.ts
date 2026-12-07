@@ -7,6 +7,8 @@ import Product from '@/lib/db/models/product.model'
 import { revalidatePath } from 'next/cache'
 import { formatError } from '../utils'
 import { checkAdmin } from './auth-guards'
+import { notify, shortOrderId } from '../notify'
+import { SUPPORT_EMAIL } from '../constants'
 
 // Get all vendors
 export async function getAllVendors() {
@@ -33,6 +35,16 @@ export async function approveVendor(id: string) {
       { 'vendorProfile.isApproved': true },
       { new: true }
     ).lean() as any
+
+    if (vendor) {
+      await notify({
+        userId: id,
+        type: 'store',
+        title: 'Your store is live',
+        body: 'You can list products and receive orders.',
+        link: '/vendor/overview',
+      })
+    }
 
     // Send approval email
     if (vendor?.email) {
@@ -64,6 +76,14 @@ export async function rejectVendor(id: string) {
       role: 'User',
       vendorProfile: null,
     })
+    await notify({
+      userId: id,
+      type: 'store',
+      title: 'Your store application was not approved',
+      body: `If you think this is a mistake, email ${SUPPORT_EMAIL}.`,
+      link: '/account',
+      email: true,
+    })
     revalidatePath('/admin/vendors')
     return { success: true, message: 'Vendor rejected' }
   } catch (error) {
@@ -78,6 +98,14 @@ export async function suspendVendor(id: string) {
     await connectToDatabase()
     await User.findByIdAndUpdate(id, {
       'vendorProfile.isApproved': false,
+    })
+    await notify({
+      userId: id,
+      type: 'store',
+      title: 'Your store has been suspended',
+      body: `Your products are hidden and you can't take new orders for now. Email ${SUPPORT_EMAIL} to sort it out.`,
+      link: '/account',
+      email: true,
     })
     revalidatePath('/admin/vendors')
     return { success: true, message: 'Vendor suspended' }
@@ -111,6 +139,15 @@ export async function setVendorWhatsAppVerified(id: string, verified: boolean) {
     await User.findByIdAndUpdate(id, {
       'vendorProfile.whatsappVerified': verified,
     })
+    if (verified) {
+      await notify({
+        userId: id,
+        type: 'whatsapp_verified',
+        title: 'Your WhatsApp number is verified',
+        body: 'Buyers can now tap to WhatsApp you from their orders.',
+        link: '/vendor/settings',
+      })
+    }
     revalidatePath('/admin/vendors')
     return { success: true, message: verified ? 'WhatsApp number verified' : 'Verification revoked' }
   } catch (error) {
@@ -151,6 +188,18 @@ export async function markVendorPayoutPaid({
       }
     )
     if (res.matchedCount === 0) throw new Error('Vendor order not found')
+
+    const order = (await Order.findById(orderId).select('vendorOrders').lean()) as any
+    const vo = order?.vendorOrders?.find((v: any) => String(v.vendorId) === vendorId)
+    const how = method === 'ecocash' ? 'EcoCash' : method === 'bank_transfer' ? 'bank transfer' : 'payment'
+    await notify({
+      userId: vendorId,
+      type: 'payout_sent',
+      title: `Payout sent: $${Number(vo?.vendorPayout || 0).toFixed(2)} for order #${shortOrderId(orderId)}`,
+      body: `Sent by ${how}. Reference: ${reference.trim()}`,
+      link: '/vendor/earnings',
+      email: true,
+    })
 
     revalidatePath('/admin/vendors/payouts')
     return { success: true, message: 'Payout marked as paid' }

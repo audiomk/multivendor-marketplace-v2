@@ -16,6 +16,8 @@ import Product from '../db/models/product.model'
 import User from '../db/models/user.model'
 import mongoose from 'mongoose'
 import { deductStockForOrder, restoreStockForOrder } from '../stock'
+import { handleOrderPaid } from '../order-paid'
+import { notify, shortOrderId } from '../notify'
 import { getSetting } from './setting.actions'
 import { checkAdmin } from './auth-guards'
 
@@ -45,6 +47,14 @@ export const createOrder = async (clientSideCart: Cart) => {
         await splitOrderByVendor(createdOrder._id.toString())
         const full = await Order.findById(createdOrder._id).populate('user', 'name email')
         if (full && (full.user as any)?.email) await sendPurchaseReceipt({ order: full })
+        await notify({
+          userId: session.user.id!,
+          type: 'order_placed',
+          title: `Order #${shortOrderId(createdOrder._id)} placed`,
+          body: 'Pay with cash when it arrives. We\'ll let you know as the seller updates it.',
+          link: `/account/orders/${createdOrder._id}`,
+          dedupeKey: `placed:${createdOrder._id}`,
+        })
       } catch (e) {
         console.error('COD post-order steps failed:', e)
       }
@@ -127,13 +137,8 @@ export async function updateOrderToPaid(orderId: string) {
     order.isPaid = true
     order.paidAt = new Date()
     await order.save()
-    // No-op for Cash On Delivery orders — their stock left at checkout.
-    await deductStockForOrder(order._id.toString())
-
-    // Split order by vendor
-    await splitOrderByVendor(orderId)
-
-    if (order.user.email) await sendPurchaseReceipt({ order })
+    // Stock, seller hand-off, receipt and notifications.
+    await handleOrderPaid(order._id.toString())
     revalidatePath(`/account/orders/${orderId}`)
     return { success: true, message: 'Order paid successfully' }
   } catch (err) {
@@ -153,6 +158,14 @@ export async function deliverOrder(orderId: string) {
     order.deliveredAt = new Date()
     await order.save()
     if (order.user.email) await sendAskReviewOrderItems({ order })
+    await notify({
+      userId: String((order.user as any)._id),
+      type: 'order_delivered',
+      title: `Order #${shortOrderId(order._id)} delivered`,
+      body: 'Enjoy! Tap to leave a review — it helps other buyers.',
+      link: `/account/orders/${orderId}`,
+      dedupeKey: `delivered:${orderId}`,
+    })
     revalidatePath(`/account/orders/${orderId}`)
     return { success: true, message: 'Order delivered successfully' }
   } catch (err) {
@@ -336,12 +349,8 @@ export async function approvePayPalOrder(
         captureData.purchase_units[0]?.payments?.captures[0]?.amount?.value,
     }
     await order.save()
-    await deductStockForOrder(orderId)
-
-    // Split order by vendor
-    await splitOrderByVendor(orderId)
-
-    await sendPurchaseReceipt({ order })
+    // Stock, seller hand-off, receipt and notifications.
+    await handleOrderPaid(orderId)
     revalidatePath(`/account/orders/${orderId}`)
     return {
       success: true,

@@ -6,6 +6,7 @@ import Product from '@/lib/db/models/product.model'
 import User from '@/lib/db/models/user.model'
 import { formatError } from '../utils'
 import { sendWhatsAppOrderNotification, isWhatsAppApiConfigured } from '@/lib/whatsapp'
+import { notify, shortOrderId } from '@/lib/notify'
 
 // Call this after any successful payment
 export async function splitOrderByVendor(orderId: string) {
@@ -84,6 +85,17 @@ export async function splitOrderByVendor(orderId: string) {
         vendorPayout: formattedPayout,
         status: 'pending',
         payoutStatus: 'unpaid',
+      })
+
+      // Bell (email + WhatsApp below)
+      await notify({
+        userId: vendorId,
+        type: 'new_order',
+        title: `New order #${shortOrderId(orderId)}`,
+        body: `${items.length} item${items.length > 1 ? 's' : ''} · your payout $${formattedPayout.toFixed(2)}` +
+          (order.paymentMethod === 'Cash On Delivery' ? ' · cash on delivery' : ' · paid'),
+        link: '/vendor/orders',
+        dedupeKey: `new-order:${orderId}`,
       })
 
       // Notify vendor via email inside the loop

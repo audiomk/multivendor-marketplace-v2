@@ -5,6 +5,7 @@ import AskReviewOrderItemsEmail from './ask-review-order-items'
 import { SENDER_EMAIL, SENDER_NAME, SUPPORT_EMAIL } from '@/lib/constants'
 import VendorApprovedEmail from './vendor-approved'
 import VendorNewOrderEmail from './vendor-new-order' // Ensure this template file exists in emails/
+import NotificationEmail from './notification'
 
 const resend = new Resend(process.env.RESEND_API_KEY as string)
 
@@ -84,6 +85,40 @@ export const sendVendorNewOrder = async ({
         order={order}
         vendorItems={vendorItems}
         vendorPayout={vendorPayout}
+      />
+    ),
+  })
+}
+
+export const sendNotificationEmail = async ({
+  to,
+  subject,
+  title,
+  body,
+  link,
+  buttonText,
+  showManageLink = true,
+}: {
+  to:          string
+  subject:     string
+  title:       string
+  body:        string
+  link:        string
+  buttonText?: string
+  showManageLink?: boolean
+}) => {
+  const base = process.env.NEXT_PUBLIC_SERVER_URL || ''
+  await sendEmail({
+    from:    `${SENDER_NAME} <${SENDER_EMAIL}>`,
+    to,
+    subject,
+    react: (
+      <NotificationEmail
+        title={title}
+        body={body}
+        url={link.startsWith('http') ? link : `${base}${link}`}
+        buttonText={buttonText}
+        manageUrl={showManageLink ? `${base}/account/manage` : undefined}
       />
     ),
   })

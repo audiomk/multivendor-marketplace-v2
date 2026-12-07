@@ -46,6 +46,7 @@ export interface IUser {
   resetToken?: string | null           // <-- Added this
   resetTokenExpires?: Date | null      // <-- Added this
   wishlist?: string[]
+  emailNotifications?: boolean
   cart?: { product: string; quantity: number; color?: string; size?: string }[]
 }
 
@@ -95,6 +96,9 @@ const userSchema = new Schema<IUser>(
     resetToken:        { type: String, default: null },
     resetTokenExpires: { type: Date, default: null },
     wishlist: [{ type: Schema.Types.ObjectId, ref: 'Product' }],
+    // Order/message notification emails. Receipts and password resets are
+    // always sent; the bell always works.
+    emailNotifications: { type: Boolean, default: true },
     // Saved shopping cart: references only (never prices) — everything else
     // is re-read from the Product collection when the cart is restored.
     cart: {

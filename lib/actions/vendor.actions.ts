@@ -11,6 +11,7 @@ import mongoose from 'mongoose'
 import { auth } from '@/auth'
 import { revalidatePath } from 'next/cache'
 import { formatError } from '../utils'
+import { notify, notifyAdmins, shortOrderId } from '../notify'
 
 async function requireSession() {
   const session = await auth()
@@ -78,6 +79,13 @@ export async function applyToBeVendor({
     }
 
     await User.findByIdAndUpdate(userId, updateData)
+    await notifyAdmins({
+      type: 'new_vendor',
+      title: `New vendor: ${storeName}`,
+      body: 'A new store just opened. Take a look and verify their WhatsApp number when they add one.',
+      link: '/admin/vendors',
+      dedupeKey: `new-vendor:${userId}`,
+    })
     return { success: true, message: 'Application submitted' }
   } catch (error) {
     return { success: false, message: formatError(error) }
@@ -280,6 +288,40 @@ export async function getVendorOrders({
 
 const VENDOR_ORDER_STATUSES = ['pending', 'processing', 'shipped', 'delivered']
 
+async function notifyVendorOrderStatus(orderId: string, vendorId: string, status: string) {
+  if (status === 'pending') return
+  const order = (await Order.findById(orderId).select('user').lean()) as any
+  const vendor = (await User.findById(vendorId).select('name vendorProfile').lean()) as any
+  if (!order) return
+  const store = vendor?.vendorProfile?.storeName || vendor?.name || 'The seller'
+  const num = shortOrderId(orderId)
+  const msg: Record<string, { title: string; body: string; email?: boolean }> = {
+    processing: { title: `${store} is preparing your order #${num}`, body: "We'll tell you when it's on its way." },
+    shipped: { title: `Your order #${num} from ${store} is on its way`, body: 'Keep your phone nearby for the delivery.', email: true },
+    delivered: { title: `Order #${num} from ${store} delivered`, body: 'Enjoy! Tap to leave a review — it helps other buyers.' },
+  }
+  const m = msg[status]
+  if (!m) return
+  await notify({
+    userId: String(order.user),
+    type: `order_${status}`,
+    title: m.title,
+    body: m.body,
+    link: `/account/orders/${orderId}`,
+    dedupeKey: `status:${orderId}:${vendorId}:${status}`,
+    email: m.email ? { subject: m.title, buttonText: 'Track your order' } : false,
+  })
+  if (status === 'delivered') {
+    await notifyAdmins({
+      type: 'payout_owed',
+      title: `Payout owed: ${store} delivered order #${num}`,
+      body: 'Send the seller their payout, then mark it paid.',
+      link: '/admin/vendors/payouts',
+      dedupeKey: `payout-owed:${orderId}:${vendorId}`,
+    })
+  }
+}
+
 // The vendor is taken from the logged-in session, never from the caller:
 // a client-supplied vendorId would let any vendor change anyone's orders.
 // (The vendorId argument is kept only so existing callers don't break.)
@@ -293,6 +335,7 @@ export async function updateVendorOrderStatus(orderId: string, _vendorId: string
       { $set: { 'vendorOrders.$.status': status } }
     )
     if (res.matchedCount === 0) throw new Error('Order not found')
+    await notifyVendorOrderStatus(orderId, userId, status)
     revalidatePath('/vendor/orders')
     return { success: true, message: 'Status updated' }
   } catch (error) {
