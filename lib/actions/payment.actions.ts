@@ -7,6 +7,7 @@ import User from '@/lib/db/models/user.model'
 import { formatError } from '../utils'
 import { sendWhatsAppOrderNotification, isWhatsAppApiConfigured } from '@/lib/whatsapp'
 import { notify, shortOrderId } from '@/lib/notify'
+import { DEFAULT_COMMISSION } from '@/lib/constants'
 
 // Call this after any successful payment
 export async function splitOrderByVendor(orderId: string) {
@@ -70,7 +71,7 @@ export async function splitOrderByVendor(orderId: string) {
         (sum, item) => sum + item.price * item.quantity,
         0
       )
-      const commissionRate = vendor.vendorProfile?.commission ?? 10
+      const commissionRate = vendor.vendorProfile?.commission ?? DEFAULT_COMMISSION
       const commission = subtotal * (commissionRate / 100)
       const vendorPayout = subtotal - commission
       const formattedPayout = Math.round(vendorPayout * 100) / 100

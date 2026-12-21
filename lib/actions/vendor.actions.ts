@@ -12,6 +12,7 @@ import { auth } from '@/auth'
 import { revalidatePath } from 'next/cache'
 import { formatError } from '../utils'
 import { notify, notifyAdmins, shortOrderId } from '../notify'
+import { DEFAULT_COMMISSION } from '../constants'
 import { createHash, randomInt, timingSafeEqual } from 'crypto'
 import { isWhatsAppApiConfigured, sendWhatsAppOtp } from '../whatsapp'
 
@@ -72,7 +73,7 @@ export async function applyToBeVendor({
         // Buyer trust instead comes from the separate `verification` badge
         // (ID/tax/selfie review), which stays admin-gated.
         isApproved: true,
-        commission: 10,
+        commission: DEFAULT_COMMISSION,
       },
     }
 

@@ -6,3 +6,7 @@ export const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'support@indabacart.co
 export const USER_ROLES = ['Admin', 'User']
 export const COLORS = ['Gold', 'Green', 'Red']
 export const THEMES = ['Light', 'Dark', 'System']
+
+// Platform commission (%) for new vendors. 0 = vendors keep the full sale.
+// Each vendor's own rate is stored on their account.
+export const DEFAULT_COMMISSION = 0

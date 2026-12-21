@@ -1,4 +1,5 @@
 import { Model, model, models, Schema, HydratedDocument } from 'mongoose'
+import { DEFAULT_COMMISSION } from '../../constants'
 
 export interface IVendorProfile {
   storeName: string
@@ -65,7 +66,7 @@ const vendorProfileSchema = new Schema<IVendorProfile>({
   bio:             { type: String, default: '' },
   logo:            { type: String, default: '' },
   isApproved:      { type: Boolean, default: false },
-  commission:      { type: Number, default: 10 },
+  commission:      { type: Number, default: DEFAULT_COMMISSION },
   whatsappNumber:   { type: String, default: '' },
   whatsappVerified: { type: Boolean, default: false },
 }, { _id: false })

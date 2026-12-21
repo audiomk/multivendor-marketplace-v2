@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DEFAULT_COMMISSION } from './constants'
 import { formatNumberWithDecimal } from './utils'
 
 // Common
@@ -205,7 +206,7 @@ export const UserInputSchema = z.object({
     bio:             z.string().default(''),
     logo:            z.string().default(''),
     isApproved:      z.boolean().default(false),
-    commission:      z.number().default(10),
+    commission:      z.number().default(DEFAULT_COMMISSION),
   }).optional().nullable(),
 })
 
