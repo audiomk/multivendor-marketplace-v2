@@ -15,14 +15,3 @@ export function createPaynowInstance() {
 
   return paynow
 }
-
-/**
- * Formats Zimbabwean phone numbers into Paynow-compatible format: 263XXXXXXXXX
- */
-export function formatPaynowPhone(phone: string): string {
-  const digits = phone.replace(/\D/g, '')
-  if (digits.startsWith('263')) return digits
-  if (digits.startsWith('0')) return '263' + digits.slice(1)
-  if (digits.length === 9) return '263' + digits
-  return digits
-}

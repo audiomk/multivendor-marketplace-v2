@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import { connectToDatabase } from '@/lib/db'
 import Order from '@/lib/db/models/order.model'
-import { createPaynowInstance, formatPaynowPhone } from '@/lib/paynow'
+import { createPaynowInstance } from '@/lib/paynow'
 import { checkRateLimit } from '@/lib/rate-limit'
 
 export async function POST(req: Request) {
@@ -17,8 +17,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Too many attempts — wait a few minutes and try again' }, { status: 429 })
     }
 
-    const { orderId, phone, method } = await req.json()
-    // method: 'web' | 'ecocash' | 'onemoney'
+    const { orderId } = await req.json()
 
     await connectToDatabase()
     const order = await Order.findById(orderId).lean() as any
@@ -45,32 +44,17 @@ export async function POST(req: Request) {
       email
     )
 
-    // Add order items
-    for (const item of order.items) {
-      payment.add(item.name, item.price * item.quantity)
-    }
+    // One line for the whole order so the amount Paynow charges is exactly the
+    // order total (items + shipping + tax), with no rounding drift.
+    payment.add(`Order ${String(orderId).slice(-8).toUpperCase()}`, order.totalPrice)
 
-    // Add shipping
-    if (order.shippingPrice > 0) {
-      payment.add('Shipping', order.shippingPrice)
-    }
+    // Bring the buyer back to this order afterwards.
+    paynow.returnUrl = `${paynow.returnUrl}?orderId=${order._id}`
 
-    let response
-
-    if (method === 'web') {
-      // Web checkout — redirect to Paynow
-      response = await paynow.send(payment)
-    } else {
-      // Mobile checkout — EcoCash or OneMoney
-      const mobileMethod = method === 'onemoney' ? 'onemoney' : 'ecocash'
-      const formattedPhone = formatPaynowPhone(phone)
-      console.log('Paynow mobile payment:', { formattedPhone, mobileMethod })
-      response = await paynow.sendMobile(payment, formattedPhone, mobileMethod)
-    }
-
-    if (!response.success) {
+    const response = await paynow.send(payment)
+    if (!response?.success) {
       return NextResponse.json(
-        { error: response.error || 'Payment initiation failed' },
+        { error: response?.error || 'Paynow didn’t accept the payment — please try again' },
         { status: 400 }
       )
     }
@@ -82,13 +66,7 @@ export async function POST(req: Request) {
       'paymentResult.paynowPollUrl': response.pollUrl,
     })
 
-    return NextResponse.json({
-      success:      true,
-      redirectUrl:  response.redirectUrl  || null,
-      pollUrl:      response.pollUrl       || null,
-      instructions: (response as any).instructions || null,
-      method,
-    })
+    return NextResponse.json({ success: true, redirectUrl: response.redirectUrl })
   } catch (err: any) {
     console.error('Paynow error:', err)
     return NextResponse.json(

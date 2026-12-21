@@ -1,40 +1,29 @@
 import { NextResponse } from 'next/server'
+import mongoose from 'mongoose'
 import { connectToDatabase } from '@/lib/db'
 import Order from '@/lib/db/models/order.model'
-import { createPaynowInstance } from '@/lib/paynow'
+import { confirmPaynowPayment } from '@/lib/paynow-confirm'
 
+// Where Paynow sends the buyer back. Check the payment straight away so the
+// order page shows "Paid" even if the server callback hasn't arrived yet.
 export async function GET(req: Request) {
-  try {
-    const { searchParams } = new URL(req.url)
-    const pollUrl  = searchParams.get('pollurl') || ''
-    const reference = searchParams.get('reference') || ''
-
-    if (pollUrl) {
-      await connectToDatabase()
-      const paynow = createPaynowInstance()
-      const status = await paynow.pollTransaction(pollUrl)
-
-      if (status?.status?.toLowerCase() === 'paid') {
-        // Find order by poll URL and redirect to order page
-        const order = await Order.findOne({
-          'paymentResult.paynowPollUrl': pollUrl
-        }).lean() as any
-
-        if (order) {
-          return NextResponse.redirect(
-            `${process.env.NEXT_PUBLIC_SERVER_URL}/account/orders/${order._id}`
-          )
-        }
-      }
-    }
-
-    // Fallback — redirect to orders page
-    return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_SERVER_URL}/account/orders`
-    )
-  } catch (err) {
-    return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_SERVER_URL}/account/orders`
-    )
+  const base = process.env.NEXT_PUBLIC_SERVER_URL
+  const orderId = new URL(req.url).searchParams.get('orderId') || ''
+  if (!mongoose.isValidObjectId(orderId)) {
+    return NextResponse.redirect(`${base}/account/orders`)
   }
+
+  try {
+    await connectToDatabase()
+    const order = (await Order.findById(orderId).select('paymentResult').lean()) as {
+      paymentResult?: { paynowPollUrl?: string }
+    } | null
+    const pollUrl = order?.paymentResult?.paynowPollUrl
+    if (pollUrl) await confirmPaynowPayment(pollUrl)
+  } catch (err) {
+    console.error('Paynow return error:', err)
+  }
+
+  // The order page itself checks that the visitor is allowed to see it.
+  return NextResponse.redirect(`${base}/account/orders/${orderId}`)
 }
