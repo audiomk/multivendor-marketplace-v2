@@ -62,7 +62,9 @@ export default function CartAddItem({ itemId }: { itemId: string }) {
           <CardContent className='p-4 h-full'>
             <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
               <div className='flex justify-center items-center'>
-                {itemsPrice < freeShippingMinPrice ? (
+                {!(freeShippingMinPrice > 0) ? (
+                  <div className='text-green-700'>Added to your cart.</div>
+                ) : itemsPrice < freeShippingMinPrice ? (
                   <div className='text-center '>
                     {t('Cart.Add')}{' '}
                     <span className='text-green-700'>

@@ -1246,7 +1246,7 @@ We also provide helpful resources such as order tracking, product guides, and FA
   settings: [
     {
       common: {
-        freeShippingMinPrice: 35,
+        freeShippingMinPrice: 0,
         isMaintenanceMode: false,
         defaultTheme: 'Light',
         defaultColor: 'Gold',
@@ -1312,25 +1312,19 @@ We also provide helpful resources such as order tracking, product guides, and FA
       defaultPaymentMethod: 'Paynow',
       availableDeliveryDates: [
         {
-          name: 'Tomorrow',
+          name: 'Same Day',
+          daysToDeliver: 0,
+          shippingPrice: 5,
+          freeShippingMinPrice: 0,
+        },
+        {
+          name: 'Next Weekday',
           daysToDeliver: 1,
-          shippingPrice: 12.9,
+          shippingPrice: 3,
           freeShippingMinPrice: 0,
-        },
-        {
-          name: 'Next 3 Days',
-          daysToDeliver: 3,
-          shippingPrice: 6.9,
-          freeShippingMinPrice: 0,
-        },
-        {
-          name: 'Next 5 Days',
-          daysToDeliver: 5,
-          shippingPrice: 4.9,
-          freeShippingMinPrice: 35,
         },
       ],
-      defaultDeliveryDate: 'Next 5 Days',
+      defaultDeliveryDate: 'Next Weekday',
     },
   ],
 }

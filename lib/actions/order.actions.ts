@@ -1,8 +1,9 @@
 'use server'
 
 import { TAX_RATE } from '../constants'
+import { expectedDeliveryDateFor, isDeliveryOptionAvailable, pickDeliveryIndex } from '../delivery'
 import { Cart, IOrderList, OrderItem, ShippingAddress } from '@/types'
-import { calculateFutureDate, formatError, round2 } from '../utils'
+import { formatError, round2 } from '../utils'
 import { hydrateCartItems } from '../cart-server'
 import { connectToDatabase } from '../db'
 import { splitOrderByVendor } from './payment.actions'
@@ -104,13 +105,20 @@ export const createOrderFromCart = async (
     clientId: clientSideCart.items[idx].clientId || it.clientId,
   }))
 
+  // Say so rather than silently switching (and re-pricing) a same-day order.
+  const { availableDeliveryDates } = await getSetting()
+  const asked = availableDeliveryDates[clientSideCart.deliveryDateIndex ?? -1]
+  if (asked && !isDeliveryOptionAvailable(asked.daysToDeliver)) {
+    throw new Error('Same-day delivery closes at 1pm on weekdays. Please choose another delivery option.')
+  }
+
   const totals = await calcDeliveryDateAndPrice({
     items: finalItems,
     shippingAddress: clientSideCart.shippingAddress,
     deliveryDateIndex: clientSideCart.deliveryDateIndex,
   })
   const deliveryDate = totals.availableDeliveryDates[totals.deliveryDateIndex]
-  const expectedDeliveryDate = calculateFutureDate(deliveryDate?.daysToDeliver ?? 3)
+  const expectedDeliveryDate = expectedDeliveryDateFor(deliveryDate?.daysToDeliver ?? 1)
 
   const order = OrderInputSchema.parse({
     user: userId,
@@ -376,12 +384,8 @@ export const calcDeliveryDateAndPrice = async ({
     items.reduce((acc, item) => acc + item.price * item.quantity, 0)
   )
 
-  const deliveryDate =
-    availableDeliveryDates[
-      deliveryDateIndex === undefined
-        ? availableDeliveryDates.length - 1
-        : deliveryDateIndex
-    ]
+  const chosenIndex = pickDeliveryIndex(availableDeliveryDates, deliveryDateIndex)
+  const deliveryDate = availableDeliveryDates[chosenIndex]
   const shippingPrice =
     !shippingAddress || !deliveryDate
       ? undefined
@@ -398,10 +402,7 @@ export const calcDeliveryDateAndPrice = async ({
   )
   return {
     availableDeliveryDates,
-    deliveryDateIndex:
-      deliveryDateIndex === undefined
-        ? availableDeliveryDates.length - 1
-        : deliveryDateIndex,
+    deliveryDateIndex: chosenIndex,
     itemsPrice,
     shippingPrice,
     taxPrice,

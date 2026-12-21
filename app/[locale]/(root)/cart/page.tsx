@@ -238,7 +238,7 @@ export default function CartPage() {
             <div>
               <Card className='rounded-none'>
                 <CardContent className='py-4 space-y-4'>
-                  {itemsPrice < freeShippingMinPrice ? (
+                  {!(freeShippingMinPrice > 0) ? null : itemsPrice < freeShippingMinPrice ? (
                     <div className='flex-1'>
                       {t('Cart.Add')}{' '}
                       <span className='text-green-700'>

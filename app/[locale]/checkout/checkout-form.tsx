@@ -21,11 +21,12 @@ import {
 } from '@/components/ui/select'
 import { useToast } from '@/hooks/use-toast'
 import { createOrder } from '@/lib/actions/order.actions'
+import { formatDateTime } from '@/lib/utils'
 import {
-  calculateFutureDate,
-  formatDateTime,
-  timeUntilMidnight,
-} from '@/lib/utils'
+  expectedDeliveryDateFor,
+  isDeliveryOptionAvailable,
+  pickDeliveryIndex,
+} from '@/lib/delivery'
 import { ShippingAddressSchema } from '@/lib/validator'
 import { zodResolver } from '@hookform/resolvers/zod'
 import Image from 'next/image'
@@ -93,6 +94,16 @@ const CheckoutForm = () => {
   } = useCartStore()
   const isMounted = useIsMounted()
 
+  // A saved cart can point at an option that no longer exists, or at same-day
+  // after the cutoff, so never index the list with the stored value directly.
+  const dateIndex = pickDeliveryIndex(availableDeliveryDates, deliveryDateIndex)
+  const deliveryOption = availableDeliveryDates[dateIndex]
+  useEffect(() => {
+    if (deliveryDateIndex !== undefined && deliveryDateIndex !== dateIndex) {
+      setDeliveryDateIndex(dateIndex)
+    }
+  }, [deliveryDateIndex, dateIndex, setDeliveryDateIndex])
+
   const shippingAddressForm = useForm<ShippingAddress>({
     resolver: zodResolver(ShippingAddressSchema),
     defaultValues: shippingAddress || shippingAddressDefaultValues,
@@ -123,10 +134,8 @@ const CheckoutForm = () => {
     const res = await createOrder({
       items,
       shippingAddress,
-      expectedDeliveryDate: calculateFutureDate(
-        availableDeliveryDates[deliveryDateIndex!].daysToDeliver
-      ),
-      deliveryDateIndex,
+      expectedDeliveryDate: expectedDeliveryDateFor(deliveryOption.daysToDeliver),
+      deliveryDateIndex: dateIndex,
       paymentMethod,
       itemsPrice,
       shippingPrice,
@@ -506,10 +515,7 @@ const CheckoutForm = () => {
                     Delivery date:{' '}
                     {
                       formatDateTime(
-                        calculateFutureDate(
-                          availableDeliveryDates[deliveryDateIndex]
-                            .daysToDeliver
-                        )
+                        expectedDeliveryDateFor(deliveryOption.daysToDeliver)
                       ).dateOnly
                     }
                   </p>
@@ -546,15 +552,13 @@ const CheckoutForm = () => {
                         Arriving{' '}
                         {
                           formatDateTime(
-                            calculateFutureDate(
-                              availableDeliveryDates[deliveryDateIndex!]
-                                .daysToDeliver
-                            )
+                            expectedDeliveryDateFor(deliveryOption.daysToDeliver)
                           ).dateOnly
                         }
                       </span>{' '}
-                      If you order in the next {timeUntilMidnight().hours} hours
-                      and {timeUntilMidnight().minutes} minutes.
+                      {deliveryOption.daysToDeliver === 0
+                        ? 'if you order before 1pm today.'
+                        : 'by 5pm.'}
                     </p>
                     <div className='grid md:grid-cols-2 gap-6'>
                       <div>
@@ -616,7 +620,7 @@ const CheckoutForm = () => {
                           <ul>
                             <RadioGroup
                               value={
-                                availableDeliveryDates[deliveryDateIndex!].name
+                                deliveryOption.name
                               }
                               onValueChange={(value) =>
                                 setDeliveryDateIndex(
@@ -631,18 +635,22 @@ const CheckoutForm = () => {
                                   <RadioGroupItem
                                     value={dd.name}
                                     id={`address-${dd.name}`}
+                                    disabled={!isDeliveryOptionAvailable(dd.daysToDeliver)}
                                   />
                                   <Label
                                     className='pl-2 space-y-2 cursor-pointer'
                                     htmlFor={`address-${dd.name}`}
                                   >
                                     <div className='text-green-700 font-semibold'>
-                                      {
-                                        formatDateTime(
-                                          calculateFutureDate(dd.daysToDeliver)
-                                        ).dateOnly
-                                      }
+                                      {dd.name}
+                                      {isDeliveryOptionAvailable(dd.daysToDeliver) &&
+                                        ` · ${formatDateTime(expectedDeliveryDateFor(dd.daysToDeliver)).dateOnly}`}
                                     </div>
+                                    {dd.daysToDeliver === 0 && (
+                                      <div className='text-xs font-normal text-muted-foreground'>
+                                        Weekdays, order before 1pm
+                                      </div>
+                                    )}
                                     <div>
                                       {(dd.freeShippingMinPrice > 0 &&
                                       itemsPrice >= dd.freeShippingMinPrice

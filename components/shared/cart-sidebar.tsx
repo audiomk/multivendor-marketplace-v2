@@ -47,7 +47,7 @@ export default function CartSidebar() {
             <div className='font-bold '>
               <ProductPrice price={itemsPrice} plain />
             </div>
-            {itemsPrice > freeShippingMinPrice && (
+            {freeShippingMinPrice > 0 && itemsPrice >= freeShippingMinPrice && (
               <div className=' text-center text-xs'>
                 {t('Cart.Your order qualifies for FREE Shipping')}
               </div>
