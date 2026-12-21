@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { TAX_RATE } from '../constants'
 import data from '@/lib/data'
 import { connectToDatabase } from '.'
 import User from './models/user.model'
@@ -264,7 +265,7 @@ export const calcDeliveryDateAndPriceForSeed = ({
 
   const shippingPrice = deliveryDate.shippingPrice
 
-  const taxPrice = round2(itemsPrice * 0.15)
+  const taxPrice = round2(itemsPrice * TAX_RATE)
   const totalPrice = round2(
     itemsPrice +
       (shippingPrice ? round2(shippingPrice) : 0) +

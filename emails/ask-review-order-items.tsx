@@ -139,7 +139,7 @@ export default async function AskReviewOrderItemsEmail({
               ))}
               {[
                 { name: 'Items', price: order.itemsPrice },
-                { name: 'Tax', price: order.taxPrice },
+                ...(order.taxPrice > 0 ? [{ name: 'Tax', price: order.taxPrice }] : []),
                 { name: 'Shipping', price: order.shippingPrice },
                 { name: 'Total', price: order.totalPrice },
               ].map(({ name, price }) => (

@@ -101,16 +101,14 @@ export default function OrderDetailsForm({
                 )}
               </span>
             </div>
-            <div className='flex justify-between'>
-              <span> Tax:</span>
-              <span>
-                {taxPrice === undefined ? (
-                  '--'
-                ) : (
+            {!!taxPrice && (
+              <div className='flex justify-between'>
+                <span> Tax:</span>
+                <span>
                   <ProductPrice price={taxPrice} plain />
-                )}
-              </span>
-            </div>
+                </span>
+              </div>
+            )}
             <div className='flex justify-between  pt-1 font-bold text-lg'>
               <span> Order Total:</span>
               <span>

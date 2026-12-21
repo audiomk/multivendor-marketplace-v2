@@ -10,3 +10,8 @@ export const THEMES = ['Light', 'Dark', 'System']
 // Platform commission (%) for new vendors. 0 = vendors keep the full sale.
 // Each vendor's own rate is stored on their account.
 export const DEFAULT_COMMISSION = 0
+
+// Tax added at checkout, as a fraction. 0 while the business isn't VAT
+// registered (only registered businesses may charge VAT). If that changes,
+// set the current rate here, e.g. 0.155.
+export const TAX_RATE = 0

@@ -167,7 +167,7 @@ const CheckoutForm = () => {
             </Button>
             <p className='text-xs text-center py-2'>
               Choose a shipping address and payment method in order to calculate
-              shipping, handling, and tax.
+              shipping and handling.
             </p>
           </div>
         )}
@@ -221,16 +221,14 @@ const CheckoutForm = () => {
                 )}
               </span>
             </div>
-            <div className='flex justify-between'>
-              <span> Tax:</span>
-              <span>
-                {taxPrice === undefined ? (
-                  '--'
-                ) : (
+            {!!taxPrice && (
+              <div className='flex justify-between'>
+                <span> Tax:</span>
+                <span>
                   <ProductPrice price={taxPrice} plain />
-                )}
-              </span>
-            </div>
+                </span>
+              </div>
+            )}
             <div className='flex justify-between  pt-4 font-bold text-lg'>
               <span> Order Total:</span>
               <span>

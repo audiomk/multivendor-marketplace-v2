@@ -1,5 +1,6 @@
 'use server'
 
+import { TAX_RATE } from '../constants'
 import { Cart, IOrderList, OrderItem, ShippingAddress } from '@/types'
 import { calculateFutureDate, formatError, round2 } from '../utils'
 import { hydrateCartItems } from '../cart-server'
@@ -389,7 +390,7 @@ export const calcDeliveryDateAndPrice = async ({
         ? 0
         : deliveryDate.shippingPrice
 
-  const taxPrice = !shippingAddress ? undefined : round2(itemsPrice * 0.15)
+  const taxPrice = !shippingAddress ? undefined : round2(itemsPrice * TAX_RATE)
   const totalPrice = round2(
     itemsPrice +
       (shippingPrice ? round2(shippingPrice) : 0) +
