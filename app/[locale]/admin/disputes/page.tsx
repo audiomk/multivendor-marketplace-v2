@@ -5,6 +5,7 @@ import {
   Card, CardContent, CardHeader, CardTitle,
 } from '@/components/ui/card'
 import DisputeActions from './dispute-actions'
+import ContactLine from './contact-line'
 
 export const metadata: Metadata = { title: 'Disputes' }
 
@@ -55,7 +56,7 @@ export default async function AdminDisputesPage() {
             <p className='text-sm text-muted-foreground'>No disputes filed yet.</p>
           )}
           {disputes.map((d: any) => (
-            <div key={d._id} className='border rounded-lg p-4 flex items-start justify-between gap-4'>
+            <div key={d._id} className='border rounded-lg p-4 flex flex-col sm:flex-row items-start justify-between gap-4'>
               <div className='space-y-1 flex-1'>
                 <div className='flex items-center gap-2 flex-wrap'>
                   <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_STYLE[d.status]}`}>
@@ -65,9 +66,22 @@ export default async function AdminDisputesPage() {
                     Order #{d.orderId?._id?.slice(-6).toUpperCase()}
                   </p>
                 </div>
-                <p className='text-xs text-muted-foreground'>
-                  Buyer: {d.buyerId?.name} ({d.buyerId?.email}) &middot; Vendor: {d.vendorId?.vendorProfile?.storeName || d.vendorId?.name}
-                </p>
+                <div className='space-y-1 py-1'>
+                  <ContactLine
+                    role='Buyer'
+                    name={d.buyerId?.name || 'Unknown'}
+                    email={d.buyerId?.email}
+                    phone={d.orderId?.shippingAddress?.phone}
+                    message={`Hi, this is Indaba Cart about your report on order #${d.orderId?._id?.slice(-6).toUpperCase()}.`}
+                  />
+                  <ContactLine
+                    role='Seller'
+                    name={d.vendorId?.vendorProfile?.storeName || d.vendorId?.name || 'Unknown'}
+                    email={d.vendorId?.email}
+                    phone={d.vendorId?.vendorProfile?.whatsappNumber}
+                    message={`Hi, this is Indaba Cart. A buyer reported a problem with order #${d.orderId?._id?.slice(-6).toUpperCase()}: ${d.reason}.`}
+                  />
+                </div>
                 <p className='text-sm'>{d.reason}</p>
                 <p className='text-xs text-muted-foreground'>{d.details}</p>
                 {d.resolution && (

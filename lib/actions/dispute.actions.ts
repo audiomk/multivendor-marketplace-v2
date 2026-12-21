@@ -50,9 +50,10 @@ export async function getAllDisputes() {
     await checkAdmin()
     await connectToDatabase()
     const disputes = await Dispute.find()
-      .populate('orderId', '_id totalPrice')
+      // Delivery phone is the buyer's contact number for this order.
+      .populate('orderId', '_id totalPrice shippingAddress.phone')
       .populate('buyerId', 'name email')
-      .populate('vendorId', 'name vendorProfile')
+      .populate('vendorId', 'name email vendorProfile')
       .sort({ createdAt: -1 })
       .lean()
     return { success: true, data: JSON.parse(JSON.stringify(disputes)) }
