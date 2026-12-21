@@ -54,6 +54,8 @@ NEXT_PUBLIC_ZIMSWITCH_ENV=sandbox
 # admin order page still works.
 WHATSAPP_ACCESS_TOKEN=
 WHATSAPP_PHONE_NUMBER_ID=
+# Authentication template used for vendor number verification codes (default: verify_code)
+WHATSAPP_OTP_TEMPLATE=verify_code
 
 # ERROR TRACKING — optional. Sign up at sentry.io, create a Next.js
 # project, and set both DSNs below (same value, one for server/edge, one

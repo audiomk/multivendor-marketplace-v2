@@ -12,6 +12,8 @@ import { auth } from '@/auth'
 import { revalidatePath } from 'next/cache'
 import { formatError } from '../utils'
 import { notify, notifyAdmins, shortOrderId } from '../notify'
+import { createHash, randomInt, timingSafeEqual } from 'crypto'
+import { isWhatsAppApiConfigured, sendWhatsAppOtp } from '../whatsapp'
 
 async function requireSession() {
   const session = await auth()
@@ -106,9 +108,123 @@ export async function updateVendorWhatsApp(whatsappNumber: string) {
     await User.findByIdAndUpdate(userId, {
       'vendorProfile.whatsappNumber': whatsappNumber.trim(),
       'vendorProfile.whatsappVerified': false,
+      whatsappOtp: null,
     })
     revalidatePath('/vendor/settings')
     return { success: true, message: 'WhatsApp number saved — pending verification' }
+  } catch (error) {
+    return { success: false, message: formatError(error) }
+  }
+}
+
+// ---- WhatsApp verification by one-time code ----
+// The vendor taps "Send code", gets a 6-digit code on WhatsApp and types it
+// back. Receiving it proves the number is theirs and on WhatsApp — no admin
+// step. Falls back to manual admin verification until Meta is set up.
+
+const OTP_TTL_MS = 10 * 60 * 1000
+const OTP_COOLDOWN_MS = 60 * 1000
+const OTP_MAX_SENDS_PER_HOUR = 5
+const OTP_MAX_ATTEMPTS = 5
+
+function hashOtp(userId: string, code: string) {
+  return createHash('sha256')
+    .update(`${process.env.AUTH_SECRET || ''}:${userId}:${code}`)
+    .digest('hex')
+}
+
+export async function sendWhatsAppVerificationCode() {
+  try {
+    const { userId } = await requireSession()
+    if (!isWhatsAppApiConfigured()) {
+      throw new Error('Automatic verification isn’t switched on yet — we’ll verify your number manually.')
+    }
+    await connectToDatabase()
+    const user = (await User.findById(userId)
+      .select('+whatsappOtp vendorProfile')
+      .lean()) as any
+    const number = user?.vendorProfile?.whatsappNumber
+    if (!number) throw new Error('Save your WhatsApp number first')
+    if (user.vendorProfile?.whatsappVerified) throw new Error('This number is already verified')
+
+    const now = Date.now()
+    const prev = user.whatsappOtp
+    if (prev?.sentAt && now - new Date(prev.sentAt).getTime() < OTP_COOLDOWN_MS) {
+      throw new Error('Please wait a minute before asking for another code')
+    }
+    const windowStart = prev?.windowStart && now - new Date(prev.windowStart).getTime() < 60 * 60 * 1000
+      ? new Date(prev.windowStart)
+      : new Date(now)
+    const sendsInWindow = windowStart.getTime() === now ? 0 : prev?.sendsInWindow || 0
+    if (sendsInWindow >= OTP_MAX_SENDS_PER_HOUR) {
+      throw new Error('Too many codes requested — try again in an hour')
+    }
+
+    const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
+    const sent = await sendWhatsAppOtp({ toPhone: number, code })
+    if (!sent.success) throw new Error(sent.message)
+
+    await User.updateOne({ _id: userId }, {
+      $set: {
+        whatsappOtp: {
+          codeHash: hashOtp(userId, code),
+          number,
+          expiresAt: new Date(now + OTP_TTL_MS),
+          attempts: 0,
+          sentAt: new Date(now),
+          sendsInWindow: sendsInWindow + 1,
+          windowStart,
+        },
+      },
+    })
+    return { success: true, message: 'Code sent — check your WhatsApp' }
+  } catch (error) {
+    return { success: false, message: formatError(error) }
+  }
+}
+
+export async function confirmWhatsAppVerificationCode(code: string) {
+  try {
+    const { userId } = await requireSession()
+    const clean = String(code || '').replace(/\D/g, '')
+    if (clean.length !== 6) throw new Error('Enter the 6-digit code')
+    await connectToDatabase()
+    const user = (await User.findById(userId)
+      .select('+whatsappOtp vendorProfile')
+      .lean()) as any
+    const otp = user?.whatsappOtp
+    if (!otp?.codeHash) throw new Error('Tap "Send code" first')
+    if (new Date(otp.expiresAt).getTime() < Date.now()) {
+      throw new Error('That code has expired — send a new one')
+    }
+    if ((otp.attempts || 0) >= OTP_MAX_ATTEMPTS) {
+      throw new Error('Too many wrong tries — send a new code')
+    }
+    // The number must not have changed since the code was sent.
+    if (otp.number !== user.vendorProfile?.whatsappNumber) {
+      throw new Error('Your number changed — send a new code')
+    }
+
+    const a = Buffer.from(hashOtp(userId, clean))
+    const b = Buffer.from(otp.codeHash)
+    if (a.length !== b.length || !timingSafeEqual(a, b)) {
+      await User.updateOne({ _id: userId }, { $inc: { 'whatsappOtp.attempts': 1 } })
+      const left = OTP_MAX_ATTEMPTS - (otp.attempts || 0) - 1
+      throw new Error(left > 0 ? `Wrong code — ${left} tries left` : 'Wrong code — send a new one')
+    }
+
+    await User.updateOne({ _id: userId }, {
+      $set: { 'vendorProfile.whatsappVerified': true, whatsappOtp: null },
+    })
+    await notify({
+      userId,
+      type: 'whatsapp_verified',
+      title: 'Your WhatsApp number is verified',
+      body: 'Buyers can now tap to WhatsApp you from their orders, and you\'ll get order alerts there.',
+      link: '/vendor/settings',
+    })
+    revalidatePath('/vendor/settings')
+    return { success: true, message: 'WhatsApp number verified ✓' }
   } catch (error) {
     return { success: false, message: formatError(error) }
   }

@@ -1,7 +1,7 @@
 'use server'
 
 import bcrypt from 'bcryptjs'
-import { auth, signIn, signOut } from '@/auth'
+import { auth, signIn } from '@/auth'
 import { IUserName, IUserSignIn, IUserSignUp } from '@/types'
 import { UserSignUpSchema, UserUpdateSchema } from '../validator'
 import { connectToDatabase } from '../db'
@@ -96,9 +96,6 @@ export async function signInWithCredentials(user: IUserSignIn) {
 }
 export const SignInWithGoogle = async () => {
   await signIn('google')
-}
-export const SignOut = async () => {
-  await signOut({ redirectTo: '/' })
 }
 
 // GET

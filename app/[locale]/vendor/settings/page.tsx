@@ -4,6 +4,7 @@ import { connectToDatabase } from '@/lib/db'
 import User from '@/lib/db/models/user.model'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import WhatsAppForm from './whatsapp-form'
+import { isWhatsAppApiConfigured } from '@/lib/whatsapp'
 
 export const metadata: Metadata = { title: 'Vendor Settings' }
 
@@ -57,6 +58,7 @@ export default async function VendorSettingsPage() {
           <WhatsAppForm
             currentNumber={profile?.whatsappNumber || ''}
             isVerified={!!profile?.whatsappVerified}
+            codeVerification={isWhatsAppApiConfigured()}
           />
         </CardContent>
       </Card>

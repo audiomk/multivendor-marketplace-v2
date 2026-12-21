@@ -114,6 +114,44 @@ export async function sendWhatsAppTemplate({
   return { success: true }
 }
 
+// Verification code via an AUTHENTICATION template with a "Copy code"
+// button. Create it in Meta Business Manager as category Authentication,
+// name `verify_code` (or set WHATSAPP_OTP_TEMPLATE). Meta writes the body
+// text itself; the code goes in both the body and the button.
+export async function sendWhatsAppOtp({ toPhone, code }: { toPhone: string; code: string }) {
+  if (!isWhatsAppApiConfigured()) {
+    return { success: false, message: 'WhatsApp Business API not configured' }
+  }
+  const res = await fetch(
+    `https://graph.facebook.com/v20.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        to: formatWhatsAppNumber(toPhone),
+        type: 'template',
+        template: {
+          name: process.env.WHATSAPP_OTP_TEMPLATE || 'verify_code',
+          language: { code: 'en_US' },
+          components: [
+            { type: 'body', parameters: [{ type: 'text', text: code }] },
+            { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: code }] },
+          ],
+        },
+      }),
+    }
+  )
+  if (!res.ok) {
+    console.error('WhatsApp OTP send failed:', await res.text())
+    return { success: false, message: 'We couldn’t send a WhatsApp message to that number. Check it’s right and on WhatsApp.' }
+  }
+  return { success: true }
+}
+
 export async function sendWhatsAppOrderNotification({
   toPhone,
   storeName,

@@ -47,6 +47,15 @@ export interface IUser {
   resetTokenExpires?: Date | null      // <-- Added this
   wishlist?: string[]
   emailNotifications?: boolean
+  whatsappOtp?: {
+    codeHash: string
+    number: string
+    expiresAt: Date
+    attempts: number
+    sentAt: Date
+    sendsInWindow: number
+    windowStart: Date
+  } | null
   cart?: { product: string; quantity: number; color?: string; size?: string }[]
 }
 
@@ -99,6 +108,22 @@ const userSchema = new Schema<IUser>(
     // Order/message notification emails. Receipts and password resets are
     // always sent; the bell always works.
     emailNotifications: { type: Boolean, default: true },
+    // One-time WhatsApp verification code (hashed). Never selected by
+    // default, so it can't leak into sessions or pages.
+    whatsappOtp: {
+      type: {
+        _id: false,
+        codeHash:      { type: String },
+        number:        { type: String },
+        expiresAt:     { type: Date },
+        attempts:      { type: Number, default: 0 },
+        sentAt:        { type: Date },
+        sendsInWindow: { type: Number, default: 0 },
+        windowStart:   { type: Date },
+      },
+      default: null,
+      select: false,
+    },
     // Saved shopping cart: references only (never prices) — everything else
     // is re-read from the Product collection when the cart is restored.
     cart: {

@@ -8,7 +8,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { SignOut } from '@/lib/actions/user.actions'
+import SignOutButton from './sign-out-button'
 import { cn } from '@/lib/utils'
 import { ChevronDownIcon, UserRound } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
@@ -76,14 +76,9 @@ export default async function UserButton() {
               )}
             </DropdownMenuGroup>
             <DropdownMenuItem className='p-0 mb-1'>
-              <form action={SignOut} className='w-full'>
-                <Button
-                  className='w-full py-4 px-2 h-4 justify-start'
-                  variant='ghost'
-                >
-                  {t('Header.Sign out')}
-                </Button>
-              </form>
+              <SignOutButton className='w-full py-4 px-2 h-4 justify-start'>
+                {t('Header.Sign out')}
+              </SignOutButton>
             </DropdownMenuItem>
           </DropdownMenuContent>
         ) : (

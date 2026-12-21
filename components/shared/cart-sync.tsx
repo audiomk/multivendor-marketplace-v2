@@ -33,7 +33,9 @@ export default function CartSync() {
     if (status === 'unauthenticated') {
       ready.current = false
       if (read(OWNER_KEY)) {
-        useCartStore.getState().clearCart()
+        // Full reset, not just the items: the saved delivery address (name,
+        // phone, street) must not be left for the next person either.
+        useCartStore.getState().init()
         write(OWNER_KEY, null)
       }
       return

@@ -2,7 +2,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { X, ChevronRight, UserCircle, LayoutGrid } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { SignOut } from '@/lib/actions/user.actions'
+import SignOutButton from './sign-out-button'
 import {
   Drawer,
   DrawerClose,
@@ -114,14 +114,9 @@ export default async function Sidebar({
               </Link>
             </DrawerClose>
             {session ? (
-              <form action={SignOut} className='w-full'>
-                <Button
-                  className='w-full justify-start item-button text-base'
-                  variant='ghost'
-                >
+              <SignOutButton className='w-full justify-start item-button text-base'>
                   {t('Header.Sign out')}
-                </Button>
-              </form>
+                </SignOutButton>
             ) : (
               <Link href='/sign-in' className='item-button'>
                 {t('Header.Sign in')}
