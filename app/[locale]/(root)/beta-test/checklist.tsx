@@ -54,7 +54,6 @@ const SECTIONS: Section[] = [
       { id: 'co-total', text: 'The prices and the total look right.' },
       { id: 'co-cod', text: 'Place an order with Cash On Delivery. You get an order page.' },
       { id: 'co-paynow', text: 'Place an order with Paynow. It takes you to Paynow and back.' },
-      { id: 'co-ecocash', text: 'Place an order with EcoCash. The EcoCash number and the amount are shown clearly.' },
       { id: 'co-email', text: 'You receive an order email.' },
     ],
   },
