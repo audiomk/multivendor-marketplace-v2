@@ -21,13 +21,17 @@ import ActionButton from '../action-button'
 import { deliverOrder, updateOrderToPaid } from '@/lib/actions/order.actions'
 import { buildWhatsAppLink, buildOrderNotificationMessage } from '@/lib/whatsapp'
 import DisputeForm from './dispute-form'
+import { SUPPORT_EMAIL } from '@/lib/constants'
 
 export default function OrderDetailsForm({
   order,
   isAdmin,
+  isBuyer = false,
 }: {
   order: IOrder
   isAdmin: boolean
+  // The signed-in person placed this order (an admin can be a buyer too).
+  isBuyer?: boolean
 }) {
   const {
     shippingAddress,
@@ -87,17 +91,30 @@ export default function OrderDetailsForm({
           </CardContent>
         </Card>
 
-        {!isAdmin && isPaid && (order as any).vendorOrders?.length > 0 && (
+        {/* Cash orders can be reported before they're marked paid — "never
+            arrived" is exactly that case. */}
+        {isBuyer &&
+          (isPaid ||
+            paymentMethod === 'Cash On Delivery' ||
+            (order as any).paymentResult?.status === 'ECOCASH_PENDING') && (
           <Card>
             <CardContent className='p-4 gap-4'>
               <h2 className='text-xl pb-4'>Having an issue?</h2>
-              <DisputeForm
-                orderId={order._id}
-                vendors={(order as any).vendorOrders.map((vo: any) => ({
-                  id: vo.vendorId?._id || vo.vendorId,
-                  storeName: vo.vendorId?.vendorProfile?.storeName || vo.vendorId?.name || 'Vendor',
-                }))}
-              />
+              {(order as any).vendorOrders?.length > 0 ? (
+                <DisputeForm
+                  orderId={order._id}
+                  vendors={(order as any).vendorOrders.map((vo: any) => ({
+                    id: vo.vendorId?._id || vo.vendorId,
+                    storeName: vo.vendorId?.vendorProfile?.storeName || vo.vendorId?.name || 'Vendor',
+                  }))}
+                />
+              ) : (
+                <p className='text-sm text-muted-foreground'>
+                  Email{' '}
+                  <a className='underline' href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>{' '}
+                  with your order number and we&apos;ll sort it out.
+                </p>
+              )}
             </CardContent>
           </Card>
         )}

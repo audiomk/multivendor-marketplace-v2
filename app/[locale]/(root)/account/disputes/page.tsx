@@ -22,7 +22,7 @@ export default async function MyDisputesPage() {
 
       {disputes.length === 0 ? (
         <p className='text-sm text-muted-foreground'>
-          No reports filed. You can report a problem from any paid order&apos;s page.
+          No reports filed. You can report a problem from an order&apos;s page.
         </p>
       ) : (
         <div className='space-y-3'>

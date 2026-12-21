@@ -36,6 +36,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'That vendor is not part of this order' }, { status: 400 })
     }
 
+    const existing = await Dispute.exists({
+      orderId,
+      vendorId,
+      status: { $in: ['open', 'under_review'] },
+    })
+    if (existing) {
+      return NextResponse.json(
+        { error: 'You’ve already reported this — follow it under Your Account → Your Reports' },
+        { status: 400 }
+      )
+    }
+
     const dispute = await Dispute.create({
       orderId,
       buyerId:  (session.user as any).id,
