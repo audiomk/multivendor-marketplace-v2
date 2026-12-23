@@ -39,7 +39,7 @@ const ProductPrice = ({
       currency: currency.code,
       currencyDisplay: 'narrowSymbol',
     })
-  ) : convertedListPrice == 0 ? (
+  ) : convertedListPrice <= convertedPrice ? (
     <div className={cn('text-3xl', className)}>
       <span className='text-xs align-super'>{currency.symbol}</span>
       {intValue}

@@ -79,7 +79,7 @@ const fetchedProducts = dummyData.products.map((item: any) => ({
   brand:       item.brand || 'Generic',
   description: item.description,
   price:       item.price,
-  listPrice:   Math.round(item.price * 1.2 * 100) / 100,
+  listPrice:   0,
   countInStock: item.stock || 10,
   tags: [
     'new-arrival',

@@ -37,6 +37,8 @@ export default async function VendorStorePage(props: StorePageProps) {
   const allProducts      = products
 
   const rated = products.filter((p: any) => p.numReviews > 0)
+  const isVerified = vendor.verification?.isVerified === true
+
   return (
     <div>
       {/* Store Header */}
@@ -79,7 +81,9 @@ export default async function VendorStorePage(props: StorePageProps) {
       </div>
 
       {/* Stats Row */}
-      <div className='grid grid-cols-2 md:grid-cols-4 gap-3 mb-8'>
+      <div
+        className={`grid grid-cols-2 gap-3 mb-8 ${isVerified ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}
+      >
         {[
           { label: 'Total Products', value: products.length },
           { label: 'Categories',     value: [...new Set(products.map((p: any) => p.category))].length },
@@ -87,7 +91,7 @@ export default async function VendorStorePage(props: StorePageProps) {
               ? (rated.reduce((s: number, p: any) => s + p.avgRating, 0) / rated.length).toFixed(1)
               : 'No reviews yet'
           },
-          { label: 'Store Status',   value: '✓ Verified' },
+          ...(isVerified ? [{ label: 'Store Status', value: '✓ Verified' }] : []),
         ].map(stat => (
           <Card key={stat.label}>
             <CardContent className='p-4 text-center'>

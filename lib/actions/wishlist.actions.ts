@@ -1,5 +1,6 @@
 'use server'
 
+import { PUBLIC_VENDOR_FIELDS } from '../constants'
 import { connectToDatabase } from '@/lib/db'
 import User from '@/lib/db/models/user.model'
 import Product from '@/lib/db/models/product.model'
@@ -51,7 +52,7 @@ export async function getMyWishlist() {
     const user = await User.findById(userId).select('wishlist').lean() as any
     const productIds = user?.wishlist || []
     const products = await Product.find({ _id: { $in: productIds }, isPublished: true })
-      .populate('vendorId', 'vendorProfile verification')
+      .populate('vendorId', PUBLIC_VENDOR_FIELDS)
       .lean()
     return { success: true, data: JSON.parse(JSON.stringify(products)) }
   } catch (error) {

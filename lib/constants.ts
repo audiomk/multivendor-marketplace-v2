@@ -15,3 +15,9 @@ export const DEFAULT_COMMISSION = 0
 // registered (only registered businesses may charge VAT). If that changes,
 // set the current rate here, e.g. 0.155.
 export const TAX_RATE = 0
+
+// The only seller fields that may be sent to visitors. The rest of a seller's
+// record (ID and tax documents, phone numbers) must never leave the server.
+export const PUBLIC_VENDOR_FIELDS =
+  'vendorProfile.storeName vendorProfile.storeSlug vendorProfile.logo verification.isVerified'
+

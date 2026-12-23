@@ -1,5 +1,6 @@
 'use server'
 
+import { PUBLIC_VENDOR_FIELDS } from '../constants'
 import { productTextFilter } from '../search'
 import { connectToDatabase } from '@/lib/db'
 import Product, { IProduct } from '@/lib/db/models/product.model'
@@ -64,7 +65,7 @@ export async function getProductById(productId: string) {
 export async function getProductBySlug(slug: string) {
   await connectToDatabase()
   const product = await Product.findOne({ slug, isPublished: true })
-    .populate('vendorId', 'vendorProfile verification')
+    .populate('vendorId', PUBLIC_VENDOR_FIELDS)
   if (!product) throw new Error('Product not found')
   return JSON.parse(JSON.stringify(product)) as IProduct
 }
@@ -98,7 +99,7 @@ export async function getAllProductsForAdmin({
     { _id: -1 }
 
   const products = await Product.find({ ...queryFilter })
-    .populate('vendorId', 'vendorProfile verification')
+    .populate('vendorId', PUBLIC_VENDOR_FIELDS)
     .sort(order)
     .skip(limit * (Number(page) - 1))
     .limit(limit)
@@ -158,7 +159,7 @@ export async function getProductsByTag({
     tags:        { $in: [tag] },
     isPublished: true,
   })
-    .populate('vendorId', 'vendorProfile verification')
+    .populate('vendorId', PUBLIC_VENDOR_FIELDS)
     .sort({ createdAt: 'desc' })
     .limit(limit)
   return JSON.parse(JSON.stringify(products)) as IProduct[]
@@ -188,7 +189,7 @@ export async function getRelatedProductsByCategory({
   }
 
   const products = await Product.find(conditions)
-    .populate('vendorId', 'vendorProfile verification')
+    .populate('vendorId', PUBLIC_VENDOR_FIELDS)
     .sort({ numSales: 'desc' })
     .skip(skipAmount)
     .limit(limit)
@@ -255,7 +256,7 @@ export async function getAllProducts({
     ...priceFilter,
     ...ratingFilter,
   })
-    .populate('vendorId', 'vendorProfile verification')
+    .populate('vendorId', PUBLIC_VENDOR_FIELDS)
     .sort(order)
     .skip(limit * (Number(page) - 1))
     .limit(limit)

@@ -12,7 +12,7 @@ import { auth } from '@/auth'
 import { revalidatePath } from 'next/cache'
 import { formatError } from '../utils'
 import { notify, notifyAdmins, shortOrderId } from '../notify'
-import { DEFAULT_COMMISSION } from '../constants'
+import { DEFAULT_COMMISSION, PUBLIC_VENDOR_FIELDS } from '../constants'
 import { createHash, randomInt, timingSafeEqual } from 'crypto'
 import { isWhatsAppApiConfigured, sendWhatsAppOtp } from '../whatsapp'
 
@@ -467,7 +467,9 @@ export async function getVendorStore(slug: string, query?: string, category?: st
     const vendor = await User.findOne({
       'vendorProfile.storeSlug':  slug,
       'vendorProfile.isApproved': true,
-    }).lean()
+    })
+      .select(`${PUBLIC_VENDOR_FIELDS} vendorProfile.bio`)
+      .lean()
 
     if (!vendor) throw new Error('Store not found')
 
@@ -498,7 +500,7 @@ export async function getVendorInfoForProducts(productIds: string[]) {
     await connectToDatabase()
 
     const products = await Product.find({ _id: { $in: productIds } })
-      .populate('vendorId', 'vendorProfile verification')
+      .populate('vendorId', PUBLIC_VENDOR_FIELDS)
       .select('_id vendorId')
       .lean() as any[]
 
