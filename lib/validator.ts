@@ -62,6 +62,25 @@ export const ProductInputSchema = z.object({
     .int()
     .nonnegative('Number of sales must be a non-negative number'),
   vendorId: z.string().optional(),
+  condition: z.enum(['', 'new', 'used']).optional(),
+})
+
+// What a seller may set on their own product. Anything else the browser sends
+// (ratings, sales, boosts, owner) is dropped.
+export const VendorProductSchema = ProductInputSchema.pick({
+  name: true,
+  slug: true,
+  category: true,
+  images: true,
+  brand: true,
+  description: true,
+  price: true,
+  listPrice: true,
+  countInStock: true,
+  isPublished: true,
+  sizes: true,
+  colors: true,
+  condition: true,
 })
 
 export const ProductUpdateSchema = ProductInputSchema.extend({

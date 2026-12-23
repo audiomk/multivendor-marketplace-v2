@@ -25,6 +25,7 @@ import { ProductInputSchema, ProductUpdateSchema } from '@/lib/validator'
 import { Checkbox } from '@/components/ui/checkbox'
 import { toSlug } from '@/lib/utils'
 import { IProductInput } from '@/types'
+import ConditionField from '@/components/shared/product/condition-field'
 
 const productDefaultValues: IProductInput =
   process.env.NODE_ENV === 'development'
@@ -207,6 +208,7 @@ const ProductForm = ({
             )}
           />
         </div>
+        <ConditionField control={form.control} />
         <div className='flex flex-col gap-5 md:flex-row'>
           <FormField
             control={form.control}

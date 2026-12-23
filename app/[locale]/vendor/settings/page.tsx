@@ -1,9 +1,11 @@
 import { Metadata } from 'next'
+import Link from 'next/link'
 import { auth } from '@/auth'
 import { connectToDatabase } from '@/lib/db'
 import User from '@/lib/db/models/user.model'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import WhatsAppForm from './whatsapp-form'
+import ListingSettingsForm from './listing-settings-form'
 import { isWhatsAppApiConfigured } from '@/lib/whatsapp'
 
 export const metadata: Metadata = { title: 'Vendor Settings' }
@@ -18,7 +20,10 @@ export default async function VendorSettingsPage() {
 
   return (
     <div className='max-w-2xl'>
-      <h1 className='text-2xl font-bold mb-6'>Vendor Settings</h1>
+      <h1 className='text-2xl font-bold mb-2'>Vendor Settings</h1>
+      <p className='mb-6 text-sm'>
+        <Link className='underline' href='/sell-guide'>Read the seller guides</Link>
+      </p>
 
       {/* Store Info */}
       <Card className='mb-6'>
@@ -59,6 +64,19 @@ export default async function VendorSettingsPage() {
             currentNumber={profile?.whatsappNumber || ''}
             isVerified={!!profile?.whatsappVerified}
             codeVerification={isWhatsAppApiConfigured()}
+          />
+        </CardContent>
+      </Card>
+
+      <Card className='mb-6'>
+        <CardHeader>
+          <CardTitle>On your listings</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ListingSettingsForm
+            currentCity={profile?.city || ''}
+            currentShowWhatsApp={!!profile?.showWhatsApp}
+            numberVerified={!!profile?.whatsappVerified}
           />
         </CardContent>
       </Card>

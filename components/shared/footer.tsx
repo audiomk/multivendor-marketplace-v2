@@ -35,6 +35,7 @@ const footerLinks = [
       { label: 'Vendor Dashboard', href: '/vendor/overview' },
       { label: 'Vendor Products',  href: '/vendor/products' },
       { label: 'Vendor Orders',    href: '/vendor/orders' },
+      { label: 'Seller Guides',    href: '/sell-guide' },
     ],
   },
   {

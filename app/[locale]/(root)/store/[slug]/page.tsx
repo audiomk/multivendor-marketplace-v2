@@ -6,6 +6,9 @@ import { Separator } from '@/components/ui/separator'
 import { Card, CardContent } from '@/components/ui/card'
 import { Package, Store } from 'lucide-react'
 import ProductSlider from '@/components/shared/product/product-slider'
+import WhatsAppButton from '@/components/shared/whatsapp-button'
+import ProductLabels from '@/components/shared/product/product-labels'
+import { getWhatsAppSellerIds } from '@/lib/whatsapp-contact'
 
 type StorePageProps = {
   params: Promise<{ slug: string }>
@@ -32,6 +35,7 @@ export default async function VendorStorePage(props: StorePageProps) {
 
   const { vendor, products } = result.data!
   const profile = vendor.vendorProfile
+  const hasWhatsApp = (await getWhatsAppSellerIds([String(vendor._id)])).size > 0
 
   const featuredProducts = products.slice(0, 10)
   const allProducts      = products
@@ -65,10 +69,14 @@ export default async function VendorStorePage(props: StorePageProps) {
             <h1 className='text-2xl md:text-3xl font-bold'>
               {profile.storeName}
             </h1>
+            <ProductLabels city={profile.city} className='mt-1 text-black' />
             {profile.bio && (
               <p className='text-gray-300 text-sm mt-1 max-w-xl'>
                 {profile.bio}
               </p>
+            )}
+            {hasWhatsApp && (
+              <WhatsAppButton query={{ store: params.slug }} className='mt-3' />
             )}
             <div className='flex items-center gap-4 mt-2 text-sm text-gray-400'>
               <span className='flex items-center gap-1'>

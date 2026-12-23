@@ -20,6 +20,11 @@ import { getTranslations } from 'next-intl/server'
 import { buildProductJsonLd } from '@/lib/structured-data'
 import MessageSellerButton from '@/components/shared/messages/message-seller-button'
 import { getSetting } from '@/lib/actions/setting.actions'
+import { getMyWishlistIds } from '@/lib/actions/wishlist.actions'
+import { getWhatsAppSellerIds } from '@/lib/whatsapp-contact'
+import WhatsAppButton from '@/components/shared/whatsapp-button'
+import PriceAlertButton from '@/components/shared/product/price-alert-button'
+import ProductLabels from '@/components/shared/product/product-labels'
 
 export async function generateMetadata(props: {
   params: Promise<{ slug: string }>
@@ -62,6 +67,12 @@ export default async function ProductDetails(props: {
   const t = await getTranslations()
   const vendor = (product as any).vendorId
   const { site } = await getSetting()
+  const sellerId = vendor?._id ? String(vendor._id) : ''
+  const isOwnProduct = !!sellerId && session?.user?.id === sellerId
+  const [whatsappSellers, savedIds] = await Promise.all([
+    getWhatsAppSellerIds(sellerId ? [sellerId] : []),
+    getMyWishlistIds(),
+  ])
 
   const productJsonLd = buildProductJsonLd({
     name: product.name,
@@ -112,8 +123,15 @@ export default async function ProductDetails(props: {
 {vendor?._id && session?.user?.id !== vendor._id.toString() && (
   <MessageSellerButton vendorId={vendor._id.toString()} productId={product._id} />
 )}
+{whatsappSellers.has(sellerId) && !isOwnProduct && (
+  <WhatsAppButton query={{ product: String(product._id) }} />
+)}
 
               <h1 className='font-bold text-lg lg:text-xl'>{product.name}</h1>
+              <ProductLabels
+                condition={product.condition}
+                city={vendor?.vendorProfile?.city}
+              />
 
               <RatingSummary
                 avgRating={product.avgRating}
@@ -132,6 +150,12 @@ export default async function ProductDetails(props: {
                   />
                 </div>
               </div>
+              {!isOwnProduct && (
+                <PriceAlertButton
+                  productId={String(product._id)}
+                  initialSaved={savedIds.includes(String(product._id))}
+                />
+              )}
             </div>
 
             <div>

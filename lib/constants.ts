@@ -19,7 +19,16 @@ export const TAX_RATE = 0
 // The only seller fields that may be sent to visitors. The rest of a seller's
 // record (ID and tax documents, phone numbers) must never leave the server.
 export const PUBLIC_VENDOR_FIELDS =
-  'vendorProfile.storeName vendorProfile.storeSlug vendorProfile.logo verification.isVerified'
+  'vendorProfile.storeName vendorProfile.storeSlug vendorProfile.logo vendorProfile.city verification.isVerified'
+
+// Where a seller can say they are based. Shown on their listings.
+export const ZIM_CITIES = [
+  'Harare', 'Bulawayo', 'Mutare', 'Gweru', 'Chitungwiza', 'Kwekwe', 'Masvingo',
+  'Kadoma', 'Chinhoyi', 'Marondera', 'Bindura', 'Victoria Falls', 'Beitbridge',
+  'Hwange', 'Kariba', 'Zvishavane',
+]
+
+export const CONDITION_LABELS: Record<string, string> = { new: 'New', used: 'Used' }
 
 // The other side of a chat, order or report only needs to know the store.
 export const SELLER_NAME_FIELDS = 'name vendorProfile.storeName'

@@ -1,5 +1,6 @@
 'use server'
 
+import { notifyPriceDrop } from '../price-drop'
 import { PUBLIC_VENDOR_FIELDS } from '../constants'
 import { productTextFilter } from '../search'
 import { connectToDatabase } from '@/lib/db'
@@ -32,7 +33,18 @@ export async function updateProduct(data: z.infer<typeof ProductUpdateSchema>) {
     await checkAdmin()
     const product = ProductUpdateSchema.parse(data)
     await connectToDatabase()
-    await Product.findByIdAndUpdate(product._id, product)
+    // findByIdAndUpdate returns the product as it was before this change.
+    const before = await Product.findByIdAndUpdate(product._id, product)
+    if (before && product.isPublished) {
+      await notifyPriceDrop({
+        productId: product._id,
+        name: product.name,
+        slug: product.slug,
+        oldPrice: before.price,
+        newPrice: product.price,
+        sellerId: before.vendorId?.toString(),
+      })
+    }
     revalidatePath('/admin/products')
     return { success: true, message: 'Product updated successfully' }
   } catch (error) {

@@ -22,6 +22,7 @@ import {
   createVendorProduct,
   updateVendorProduct,
 } from '@/lib/actions/vendor.actions'
+import ConditionField from '@/components/shared/product/condition-field'
 
 const defaultValues: IProductInput = {
   name:        '',
@@ -166,6 +167,8 @@ export default function VendorProductForm({
             )}
           />
         </div>
+
+        <ConditionField control={form.control} />
 
         {/* Prices & Stock */}
         <div className='flex flex-col gap-5 md:flex-row'>

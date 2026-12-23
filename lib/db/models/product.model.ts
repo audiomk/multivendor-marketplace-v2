@@ -31,6 +31,8 @@ const productSchema = new Schema<IProduct>(
       required: true,
     },
     images: [String],
+    // Empty means the seller hasn't said, so no label is shown.
+    condition: { type: String, enum: ['', 'new', 'used'], default: '' },
     brand: {
       type: String,
       required: true,

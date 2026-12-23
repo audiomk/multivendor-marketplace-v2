@@ -1,6 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use server'
 
+import { ZIM_CITIES } from '../constants'
+import { notifyPriceDrop } from '../price-drop'
+import { VendorProductSchema } from '../validator'
 import { connectToDatabase } from '@/lib/db'
 import Product from '@/lib/db/models/product.model'
 import Order from '@/lib/db/models/order.model'
@@ -113,6 +116,28 @@ export async function updateVendorWhatsApp(whatsappNumber: string) {
     })
     revalidatePath('/vendor/settings')
     return { success: true, message: 'WhatsApp number saved — pending verification' }
+  } catch (error) {
+    return { success: false, message: formatError(error) }
+  }
+}
+
+// City and the public WhatsApp button, both shown on the seller's listings.
+export async function updateVendorListingSettings({
+  city,
+  showWhatsApp,
+}: {
+  city: string
+  showWhatsApp: boolean
+}) {
+  try {
+    const { userId } = await requireApprovedVendor()
+    if (city && !ZIM_CITIES.includes(city)) throw new Error('Pick a city from the list')
+    await User.findByIdAndUpdate(userId, {
+      'vendorProfile.city': city,
+      'vendorProfile.showWhatsApp': showWhatsApp === true,
+    })
+    revalidatePath('/vendor/settings')
+    return { success: true, message: 'Saved' }
   } catch (error) {
     return { success: false, message: formatError(error) }
   }
@@ -340,7 +365,8 @@ export async function createVendorProduct(data: any) {
     const existing = await Product.findOne({ slug })
     if (existing) slug = `${slug}-${Date.now()}`
 
-    await Product.create({ ...data, slug, vendorId: userId, isPublished: true })
+    const fields = VendorProductSchema.parse({ ...data, slug })
+    await Product.create({ ...fields, tags: [], vendorId: userId, isPublished: true })
     revalidatePath('/vendor/products')
     return { success: true, message: 'Product created' }
   } catch (error) {
@@ -351,7 +377,20 @@ export async function createVendorProduct(data: any) {
 export async function updateVendorProduct(id: string, data: any) {
   try {
     const { userId } = await requireApprovedVendor()
-    await Product.findOneAndUpdate({ _id: id, vendorId: userId }, data, { new: true })
+    const fields = VendorProductSchema.parse(data)
+    // Returns the product as it was before this change.
+    const before = await Product.findOneAndUpdate({ _id: id, vendorId: userId }, fields)
+    if (!before) throw new Error('Product not found')
+    if (fields.isPublished) {
+      await notifyPriceDrop({
+        productId: id,
+        name: fields.name,
+        slug: fields.slug,
+        oldPrice: before.price,
+        newPrice: fields.price,
+        sellerId: userId,
+      })
+    }
     revalidatePath('/vendor/products')
     return { success: true, message: 'Product updated' }
   } catch (error) {

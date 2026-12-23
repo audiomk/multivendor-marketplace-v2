@@ -10,6 +10,9 @@ export interface IVendorProfile {
   commission: number
   whatsappNumber: string
   whatsappVerified: boolean
+  city?: string
+  // The seller's opt-in to a public WhatsApp button on their listings.
+  showWhatsApp?: boolean
 }
 
 export interface IVerification {
@@ -69,6 +72,8 @@ const vendorProfileSchema = new Schema<IVendorProfile>({
   commission:      { type: Number, default: DEFAULT_COMMISSION },
   whatsappNumber:   { type: String, default: '' },
   whatsappVerified: { type: Boolean, default: false },
+  city:             { type: String, default: '' },
+  showWhatsApp:     { type: Boolean, default: false },
 }, { _id: false })
 
 const verificationSchema = new Schema<IVerification>({
