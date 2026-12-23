@@ -20,7 +20,7 @@ export default function ChatThread({
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const { toast } = useToast()
-  const bottomRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
 
   // Simple polling instead of websockets — no extra infra/cost, and a
   // few-second delay is fine for buyer/vendor product questions.
@@ -33,7 +33,8 @@ export default function ChatThread({
   }, [conversationId])
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    const list = listRef.current
+    list?.scrollTo({ top: list.scrollHeight, behavior: 'smooth' })
   }, [messages.length])
 
   const handleSend = async () => {
@@ -57,7 +58,7 @@ export default function ChatThread({
       <div className='px-4 py-3 border-b bg-gray-50'>
         <p className='font-medium text-sm'>{otherPartyName}</p>
       </div>
-      <div className='flex-1 overflow-y-auto p-4 space-y-3'>
+      <div ref={listRef} className='flex-1 overflow-y-auto p-4 space-y-3'>
         {messages.length === 0 && (
           <p className='text-sm text-muted-foreground text-center mt-8'>
             No messages yet — say hello!
@@ -80,7 +81,6 @@ export default function ChatThread({
             </div>
           )
         })}
-        <div ref={bottomRef} />
       </div>
       <div className='p-3 border-t flex gap-2'>
         <input
