@@ -85,9 +85,13 @@ const isVerified  = vendorData?.verification?.isVerified || false
       >
         {product.name}
       </Link>
-      <div className='flex gap-2 justify-center'>
-        <Rating rating={product.avgRating} />
-        <span>({formatNumber(product.numReviews)})</span>
+      <div className='flex gap-2 justify-center min-h-6'>
+        {product.numReviews > 0 && (
+          <>
+            <Rating rating={product.avgRating} />
+            <span>({formatNumber(product.numReviews)})</span>
+          </>
+        )}
       </div>
       <ProductPrice
         isDeal={product.tags.includes('todays-deal')}

@@ -1,5 +1,6 @@
 'use server'
 
+import { productTextFilter } from '../search'
 import { connectToDatabase } from '@/lib/db'
 import Product, { IProduct } from '@/lib/db/models/product.model'
 import { revalidatePath } from 'next/cache'
@@ -224,9 +225,7 @@ export async function getAllProducts({
   limit = limit || pageSize
   await connectToDatabase()
 
-  const queryFilter    = query && query !== 'all'
-    ? { name: { $regex: query, $options: 'i' } }
-    : {}
+  const queryFilter    = query && query !== 'all' ? productTextFilter(query) : {}
   const categoryFilter = category && category !== 'all' ? { category } : {}
   const tagFilter      = tag && tag !== 'all' ? { tags: tag } : {}
   const ratingFilter   = rating && rating !== 'all'

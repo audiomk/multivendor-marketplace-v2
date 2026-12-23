@@ -36,6 +36,7 @@ export default async function VendorStorePage(props: StorePageProps) {
   const featuredProducts = products.slice(0, 10)
   const allProducts      = products
 
+  const rated = products.filter((p: any) => p.numReviews > 0)
   return (
     <div>
       {/* Store Header */}
@@ -82,9 +83,9 @@ export default async function VendorStorePage(props: StorePageProps) {
         {[
           { label: 'Total Products', value: products.length },
           { label: 'Categories',     value: [...new Set(products.map((p: any) => p.category))].length },
-          { label: 'Avg Rating',     value: products.length > 0
-              ? (products.reduce((s: number, p: any) => s + (p.avgRating || 0), 0) / products.length).toFixed(1)
-              : 'N/A'
+          { label: 'Avg Rating',     value: rated.length > 0
+              ? (rated.reduce((s: number, p: any) => s + p.avgRating, 0) / rated.length).toFixed(1)
+              : 'No reviews yet'
           },
           { label: 'Store Status',   value: '✓ Verified' },
         ].map(stat => (

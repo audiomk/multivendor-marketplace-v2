@@ -61,7 +61,7 @@ export default function Footer() {
   const router   = useRouter()
   const pathname = usePathname()
   const {
-    setting: { site, availableCurrencies, currency },
+    setting: { site, availableCurrencies, currency, availablePaymentMethods },
     setCurrency,
   } = useSettingStore()
   const { locales } = i18n
@@ -113,7 +113,7 @@ export default function Footer() {
             Accepted Payments
           </p>
           <div className='flex items-center gap-3 flex-wrap'>
-            {['VISA', 'PayPal', 'EcoCash'].map((method) => (
+            {availablePaymentMethods.map(({ name: method }) => (
               <span
                 key={method}
                 className='bg-white text-black text-xs font-bold
@@ -202,15 +202,20 @@ export default function Footer() {
         <div className='border-t border-white/20 py-3 px-4'>
           <div className='max-w-7xl mx-auto flex flex-wrap gap-x-3 gap-y-1
                           justify-center'>
-            {['Smartphones', 'Laptops', 'Beauty', 'Fragrances', 'Groceries',
-              'Furniture', 'Shoes', 'Watches', 'Bags', 'Sunglasses'].map((cat) => (
+            {[
+              ['Beauty', 'beauty'], ['Fragrances', 'fragrances'],
+              ['Groceries', 'groceries'], ['Furniture', 'furniture'],
+              ['Home Decor', 'home-decoration'], ['Kitchen', 'kitchen-accessories'],
+              ['Laptops', 'laptops'], ["Men's Shirts", 'mens-shirts'],
+              ["Men's Shoes", 'mens-shoes'], ["Men's Watches", 'mens-watches'],
+            ].map(([label, slug]) => (
               <Link
-                key={cat}
-                href={`/search?category=${cat.toLowerCase()}`}
+                key={slug}
+                href={`/search?category=${slug}`}
                 className='text-white/60 text-xs hover:text-[#FABB02]
                            transition-colors'
               >
-                {cat}
+                {label}
               </Link>
             ))}
           </div>

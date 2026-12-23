@@ -71,6 +71,9 @@ export default function RatingSummary({
     )
   }
 
+  // Nothing to summarise until someone has actually reviewed the product.
+  if (!numReviews) return null
+
   return asPopover ? (
     <div className='flex items-center gap-1'>
       <Popover>

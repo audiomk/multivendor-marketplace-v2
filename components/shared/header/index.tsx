@@ -7,6 +7,7 @@ import {
 import { auth } from '@/auth'
 import { getAllCategories } from '@/lib/actions/product.actions'
 import Menu from './menu'
+import CartButton from './cart-button'
 import NotificationBell from './notification-bell'
 import Search from './search'
 import data from '@/lib/data'
@@ -103,6 +104,9 @@ export default async function Header() {
             >
               <Heart className='w-5 h-5' />
             </Link>
+            <div className='md:hidden'>
+              <CartButton />
+            </div>
             <Menu />
           </div>
         </div>

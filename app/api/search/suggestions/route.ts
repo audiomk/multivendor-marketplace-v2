@@ -1,3 +1,4 @@
+import { productTextFilter } from '@/lib/search'
 import { NextRequest, NextResponse } from 'next/server'
 import { connectToDatabase } from '@/lib/db'
 import Product from '@/lib/db/models/product.model'
@@ -10,7 +11,7 @@ export async function GET(req: NextRequest) {
 
   const products = await Product.find({
     isPublished: true,
-    name: { $regex: q, $options: 'i' },
+    ...productTextFilter(q),
   })
     .select('name')
     .limit(8)
