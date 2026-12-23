@@ -1,6 +1,7 @@
 'use server'
 
-import { TAX_RATE } from '../constants'
+import { SELLER_NAME_FIELDS, TAX_RATE } from '../constants'
+import { trimOrderForViewer } from '../order-privacy'
 import { expectedDeliveryDateFor, isDeliveryOptionAvailable, pickDeliveryIndex } from '../delivery'
 import { Cart, IOrderList, OrderItem, ShippingAddress } from '@/types'
 import { formatError, round2 } from '../utils'
@@ -280,7 +281,7 @@ export async function getOrderById(orderId: string): Promise<IOrder | null> {
   if (!userId || !mongoose.isValidObjectId(orderId)) return null
   await connectToDatabase()
   const order = await Order.findById(orderId)
-    .populate('vendorOrders.vendorId', 'name vendorProfile')
+    .populate('vendorOrders.vendorId', `${SELLER_NAME_FIELDS} vendorProfile.whatsappNumber vendorProfile.whatsappVerified`)
   if (!order) return null
   const role = session?.user?.role
   const isAdmin = role === 'Admin' || role === 'admin'
@@ -289,7 +290,7 @@ export async function getOrderById(orderId: string): Promise<IOrder | null> {
     (vo: any) => String(vo.vendorId?._id ?? vo.vendorId) === userId
   )
   if (!isAdmin && !isBuyer && !isVendor) return null
-  return JSON.parse(JSON.stringify(order))
+  return trimOrderForViewer(JSON.parse(JSON.stringify(order)), { userId, isAdmin })
 }
 
 // PayPal actions: caller must own the order (or be admin).

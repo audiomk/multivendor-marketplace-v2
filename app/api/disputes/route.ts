@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { SELLER_NAME_FIELDS } from '@/lib/constants'
 import { auth } from '@/auth'
 import { connectToDatabase } from '@/lib/db'
 import Dispute from '@/lib/db/models/dispute.model'
@@ -109,8 +110,8 @@ export async function GET(req: Request) {
 
     const disputes = await Dispute.find(filter)
       .populate('orderId',  '_id totalPrice')
-      .populate('buyerId',  'name email')
-      .populate('vendorId', 'name vendorProfile')
+      .populate('buyerId',  role === 'Admin' || role === 'admin' ? 'name email' : 'name')
+      .populate('vendorId', SELLER_NAME_FIELDS)
       .sort({ createdAt: -1 })
       .lean()
 

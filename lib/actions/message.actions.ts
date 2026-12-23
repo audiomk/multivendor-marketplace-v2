@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use server'
 
+import { SELLER_NAME_FIELDS } from '../constants'
 import { connectToDatabase } from '@/lib/db'
 import Conversation from '@/lib/db/models/conversation.model'
 import Product from '@/lib/db/models/product.model'
@@ -136,7 +137,7 @@ export async function getMyConversations() {
       $or: [{ buyerId: userId }, { vendorId: userId }],
     })
       .populate('buyerId', 'name')
-      .populate('vendorId', 'name vendorProfile')
+      .populate('vendorId', SELLER_NAME_FIELDS)
       .populate('productId', 'name slug images')
       .sort({ lastMessageAt: -1 })
       .lean()
@@ -162,7 +163,7 @@ export async function getConversation(conversationId: string) {
 
     const conversation = await Conversation.findById(conversationId)
       .populate('buyerId', 'name')
-      .populate('vendorId', 'name vendorProfile')
+      .populate('vendorId', SELLER_NAME_FIELDS)
       .populate('productId', 'name slug images')
       .lean() as any
     if (!conversation) throw new Error('Conversation not found')

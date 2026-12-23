@@ -21,3 +21,6 @@ export const TAX_RATE = 0
 export const PUBLIC_VENDOR_FIELDS =
   'vendorProfile.storeName vendorProfile.storeSlug vendorProfile.logo verification.isVerified'
 
+// The other side of a chat, order or report only needs to know the store.
+export const SELLER_NAME_FIELDS = 'name vendorProfile.storeName'
+

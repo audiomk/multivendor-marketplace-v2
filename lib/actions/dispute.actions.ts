@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use server'
 
+import { SELLER_NAME_FIELDS } from '../constants'
 import { connectToDatabase } from '@/lib/db'
 import Dispute from '@/lib/db/models/dispute.model'
 import { auth } from '@/auth'
@@ -21,7 +22,7 @@ export async function getMyDisputes() {
     await connectToDatabase()
     const disputes = await Dispute.find({ buyerId: userId })
       .populate('orderId', '_id totalPrice')
-      .populate('vendorId', 'name vendorProfile')
+      .populate('vendorId', SELLER_NAME_FIELDS)
       .sort({ createdAt: -1 })
       .lean()
     return { success: true, data: JSON.parse(JSON.stringify(disputes)) }
@@ -36,7 +37,7 @@ export async function getVendorDisputes() {
     await connectToDatabase()
     const disputes = await Dispute.find({ vendorId: userId })
       .populate('orderId', '_id totalPrice')
-      .populate('buyerId', 'name email')
+      .populate('buyerId', 'name')
       .sort({ createdAt: -1 })
       .lean()
     return { success: true, data: JSON.parse(JSON.stringify(disputes)) }
