@@ -160,9 +160,6 @@ export default async function HomePage() {
             <p className='text-white text-xs md:text-xl font-extrabold mt-0.5 md:mt-1 leading-tight'>
               {t("Today's Deals")}
             </p>
-            <p className='hidden md:block text-gray-300 text-xs mt-1'>
-              {t('Up to 70% off')}
-            </p>
           </Link>
 
           <Link
