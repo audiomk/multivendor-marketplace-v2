@@ -10,6 +10,7 @@ import ImageHover from './image-hover'
 import AddToCart from './add-to-cart'
 import WishlistButton from './wishlist-button'
 import ProductLabels from './product-labels'
+import { NO_BRAND } from '@/lib/constants'
 // Added BadgeCheck to the imports
 import { Store, BadgeCheck } from 'lucide-react'
 
@@ -58,7 +59,7 @@ const isVerified  = vendorData?.verification?.isVerified || false
 
   const ProductDetails = () => (
     <div className='flex-1 space-y-2'>
-      <p className='font-bold'>{product.brand}</p>
+      {product.brand !== NO_BRAND && <p className='font-bold'>{product.brand}</p>}
       <ProductLabels
         condition={product.condition}
         city={vendor?.city}

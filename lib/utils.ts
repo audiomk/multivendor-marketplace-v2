@@ -36,6 +36,11 @@ export const formatNumberWithDecimal = (num: number): string => {
 // PROMPT: [ChatGTP] create toSlug ts arrow function that convert text to lowercase, remove non-word,
 // non-whitespace, non-hyphen characters, replace whitespace, trim leading hyphens and trim trailing hyphens
 
+// Where to send someone after sign-in: only a path on this site, never another
+// address or a javascript: link.
+export const safeCallbackUrl = (url?: string | null): string =>
+  url && /^\/(?![/\\])[^\s\\]*$/.test(url) ? url : '/'
+
 export const toSlug = (text: string): string =>
   text
     .toLowerCase()

@@ -25,6 +25,7 @@ import { getWhatsAppSellerIds } from '@/lib/whatsapp-contact'
 import WhatsAppButton from '@/components/shared/whatsapp-button'
 import PriceAlertButton from '@/components/shared/product/price-alert-button'
 import ProductLabels from '@/components/shared/product/product-labels'
+import { NO_BRAND } from '@/lib/constants'
 
 export async function generateMetadata(props: {
   params: Promise<{ slug: string }>
@@ -107,7 +108,8 @@ export default async function ProductDetails(props: {
           <div className='flex w-full flex-col gap-2 md:p-5 col-span-2'>
             <div className='flex flex-col gap-3'>
               <p className='p-medium-16 rounded-full bg-grey-500/10 text-grey-500'>
-                {t('Product.Brand')} {product.brand} {product.category}
+                {product.brand !== NO_BRAND && `${t('Product.Brand')} ${product.brand} `}
+                {product.category}
               </p>
 
               {/* Sold by vendor */}

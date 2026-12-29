@@ -21,6 +21,15 @@ export const TAX_RATE = 0
 export const PUBLIC_VENDOR_FIELDS =
   'vendorProfile.storeName vendorProfile.storeSlug vendorProfile.logo vendorProfile.city verification.isVerified'
 
+// Saved for quick-upload items; not shown to shoppers.
+export const NO_BRAND = 'Unbranded'
+
+// Offered in the quick upload alongside categories already in use.
+export const SUGGESTED_CATEGORIES = [
+  'Clothes', 'Shoes', 'Bags', 'Accessories', 'Electronics', 'Home',
+  'Hair and Beauty', 'Kids and Baby', 'Food', 'Other',
+]
+
 // Where a seller can say they are based. Shown on their listings.
 export const ZIM_CITIES = [
   'Harare', 'Bulawayo', 'Mutare', 'Gweru', 'Chitungwiza', 'Kwekwe', 'Masvingo',

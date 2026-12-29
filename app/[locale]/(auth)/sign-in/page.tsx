@@ -1,6 +1,7 @@
 import { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { safeCallbackUrl } from '@/lib/utils'
 
 import { auth } from '@/auth'
 import SeparatorWithOr from '@/components/shared/separator-or'
@@ -27,7 +28,7 @@ export default async function SignInPage(props: {
 
   const session = await auth()
   if (session) {
-    return redirect(callbackUrl)
+    return redirect(safeCallbackUrl(callbackUrl))
   }
 
   return (

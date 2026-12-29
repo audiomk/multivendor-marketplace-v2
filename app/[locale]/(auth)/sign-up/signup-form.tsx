@@ -1,4 +1,5 @@
 'use client'
+import { safeCallbackUrl } from '@/lib/utils'
 import { useSearchParams } from 'next/navigation'
 
 import { Button } from '@/components/ui/button'
@@ -42,7 +43,7 @@ export default function CredentialsSignInForm() {
     setting: { site },
   } = useSettingStore()
   const searchParams = useSearchParams()
-  const callbackUrl = searchParams.get('callbackUrl') || '/'
+  const callbackUrl = safeCallbackUrl(searchParams.get('callbackUrl'))
 
   const form = useForm<IUserSignUp>({
     resolver: zodResolver(UserSignUpSchema),

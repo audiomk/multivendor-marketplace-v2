@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use server'
 
-import { ZIM_CITIES } from '../constants'
+import { Types } from 'mongoose'
 import { notifyPriceDrop } from '../price-drop'
 import { VendorProductSchema } from '../validator'
 import { connectToDatabase } from '@/lib/db'
@@ -13,9 +13,9 @@ import Dispute from '@/lib/db/models/dispute.model'
 import mongoose from 'mongoose'
 import { auth } from '@/auth'
 import { revalidatePath } from 'next/cache'
-import { formatError } from '../utils'
+import { formatError, toSlug } from '../utils'
 import { notify, notifyAdmins, shortOrderId } from '../notify'
-import { DEFAULT_COMMISSION, PUBLIC_VENDOR_FIELDS } from '../constants'
+import { DEFAULT_COMMISSION, NO_BRAND, PUBLIC_VENDOR_FIELDS, ZIM_CITIES } from '../constants'
 import { createHash, randomInt, timingSafeEqual } from 'crypto'
 import { isWhatsAppApiConfigured, sendWhatsAppOtp } from '../whatsapp'
 
@@ -371,6 +371,65 @@ export async function createVendorProduct(data: any) {
     return { success: true, message: 'Product created' }
   } catch (error) {
     return { success: false, message: formatError(error) }
+  }
+}
+
+export type QuickProduct = {
+  key: string
+  name: string
+  price: number
+  countInStock: number
+  image: string
+  category: string
+  condition: '' | 'new' | 'used'
+  sizes: string[]
+}
+
+// The quick upload: a photo, a name and a price are enough; the rest is filled
+// in. Reports which items saved, so the seller can fix only the others.
+export async function createVendorProductsBulk(items: QuickProduct[]) {
+  try {
+    const { userId } = await requireApprovedVendor()
+    if (!Array.isArray(items) || items.length === 0) throw new Error('Nothing to publish')
+    if (items.length > 50) throw new Error('Publish up to 50 items at a time')
+
+    const saved: string[] = []
+    const failed: { key: string; message: string }[] = []
+    for (const item of items) {
+      try {
+        const name = String(item.name ?? '').trim()
+        const price = Math.round(Number(item.price) * 100) / 100
+        if (!(price > 0)) throw new Error('Add a price')
+
+        const base = toSlug(name) || 'item'
+        const taken = await Product.exists({ slug: base })
+        const slug = taken ? `${base}-${new Types.ObjectId().toString().slice(-6)}` : base
+
+        const fields = VendorProductSchema.parse({
+          name,
+          slug,
+          category: String(item.category ?? '').trim(),
+          images: [item.image].filter((url) => /^https:\/\//.test(String(url))),
+          brand: NO_BRAND,
+          description: name,
+          price,
+          listPrice: 0,
+          countInStock: item.countInStock,
+          isPublished: true,
+          sizes: item.sizes,
+          colors: [],
+          condition: item.condition,
+        })
+        await Product.create({ ...fields, tags: [], vendorId: userId })
+        saved.push(item.key)
+      } catch (error) {
+        failed.push({ key: item.key, message: formatError(error) })
+      }
+    }
+    revalidatePath('/vendor/products')
+    return { success: true, message: `${saved.length} published`, saved, failed }
+  } catch (error) {
+    return { success: false, message: formatError(error), saved: [], failed: [] }
   }
 }
 

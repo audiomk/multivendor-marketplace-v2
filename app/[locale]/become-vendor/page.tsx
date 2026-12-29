@@ -2,6 +2,8 @@
 import { useState } from 'react'
 import { applyToBeVendor } from '@/lib/actions/vendor.actions'
 import { useSession } from 'next-auth/react'
+import Link from 'next/link'
+import { toSlug } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -10,10 +12,12 @@ import {
 } from '@/components/ui/card'
 
 export default function BecomeVendorPage() {
-  const { update } = useSession()
+  const { update, status } = useSession()
   const [form, setForm] = useState({ storeName: '', storeSlug: '', bio: '' })
   const [loading, setLoading] = useState(false)
   const [error,   setError]   = useState('')
+  // The store address follows the name until the seller edits it.
+  const [slugEdited, setSlugEdited] = useState(false)
 
   const handleSubmit = async () => {
     setLoading(true)
@@ -31,7 +35,7 @@ export default function BecomeVendorPage() {
     // The object matters: update() with no argument never re-reads the
     // database, so the cookie would keep the old buyer role.
     await update({ refresh: true })
-    window.location.href = '/vendor/overview'
+    window.location.href = alreadyVendor ? '/vendor/overview' : '/vendor/products/bulk'
   }
 
   return (
@@ -42,10 +46,20 @@ export default function BecomeVendorPage() {
             Become a Vendor
           </CardTitle>
           <CardDescription>
-            Set up your store and start selling to thousands of customers
-            across Zimbabwe and beyond.
+            Free to open, with no commission at the moment. Add your photos and
+            prices, then share your store link with your customers.
           </CardDescription>
         </CardHeader>
+        {status === 'unauthenticated' ? (
+          <CardContent className='space-y-3'>
+            <Button asChild className='w-full'>
+              <Link href='/sign-up?callbackUrl=/become-vendor'>Create a free account</Link>
+            </Button>
+            <Button asChild variant='outline' className='w-full'>
+              <Link href='/sign-in?callbackUrl=/become-vendor'>I already have an account</Link>
+            </Button>
+          </CardContent>
+        ) : (
         <CardContent className='space-y-4'>
           {error && (
             <p className='bg-red-50 text-red-600 px-4 py-2 rounded text-sm'>
@@ -56,7 +70,11 @@ export default function BecomeVendorPage() {
             <Label>Store Name</Label>
             <Input
               value={form.storeName}
-              onChange={e => setForm({ ...form, storeName: e.target.value })}
+              onChange={e => setForm({
+                ...form,
+                storeName: e.target.value,
+                storeSlug: slugEdited ? form.storeSlug : toSlug(e.target.value),
+              })}
               placeholder="Bob's Electronics"
             />
           </div>
@@ -69,19 +87,22 @@ export default function BecomeVendorPage() {
               <Input
                 className='border-0 rounded-none'
                 value={form.storeSlug}
-                onChange={e => setForm({
-                  ...form,
-                  storeSlug: e.target.value
-                    .toLowerCase()
-                    .replace(/\s+/g, '-')
-                    .replace(/[^a-z0-9-]/g, '')
-                })}
+                onChange={e => {
+                  setSlugEdited(true)
+                  setForm({
+                    ...form,
+                    storeSlug: e.target.value
+                      .toLowerCase()
+                      .replace(/\s+/g, '-')
+                      .replace(/[^a-z0-9-]/g, '')
+                  })
+                }}
                 placeholder='bobs-electronics'
               />
             </div>
           </div>
           <div className='space-y-1'>
-            <Label>Store Bio</Label>
+            <Label>About your store (optional)</Label>
             <textarea
               value={form.bio}
               onChange={e => setForm({ ...form, bio: e.target.value })}
@@ -94,13 +115,13 @@ export default function BecomeVendorPage() {
           </div>
           <Button
             className='w-full'
-            style={{ background: '#006D6B' }}
             onClick={handleSubmit}
             disabled={loading || !form.storeName || !form.storeSlug}
           >
-            {loading ? 'Submitting...' : 'Apply to Sell on Indaba Cart'}
+            {loading ? 'Opening...' : 'Open my store'}
           </Button>
         </CardContent>
+        )}
       </Card>
     </div>
   )

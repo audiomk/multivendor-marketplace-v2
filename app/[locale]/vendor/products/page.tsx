@@ -24,17 +24,22 @@ export default async function VendorProductsPage() {
     <div>
       <div className='flex items-center justify-between mb-6'>
         <h1 className='text-2xl font-bold'>My Products</h1>
-        <Button asChild>
-          <Link href='/vendor/products/create'>+ Add Product</Link>
-        </Button>
+        <div className='flex flex-wrap justify-end gap-2'>
+          <Button asChild>
+            <Link href='/vendor/products/bulk'>+ Add many</Link>
+          </Button>
+          <Button asChild variant='outline'>
+            <Link href='/vendor/products/create'>+ Add one</Link>
+          </Button>
+        </div>
       </div>
 
       {products.length === 0 ? (
         <div className='text-center py-20 text-muted-foreground'>
           <p className='text-lg font-medium mb-2'>No products yet</p>
-          <p className='text-sm mb-4'>Add your first product to start selling</p>
+          <p className='text-sm mb-4'>Pick your photos and add prices to start selling</p>
           <Button asChild>
-            <Link href='/vendor/products/create'>Add Product</Link>
+            <Link href='/vendor/products/bulk'>Upload your catalogue</Link>
           </Button>
         </div>
       ) : (

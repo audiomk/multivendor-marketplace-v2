@@ -1,5 +1,6 @@
 import { Metadata } from 'next'
 import { redirect } from 'next/navigation'
+import { safeCallbackUrl } from '@/lib/utils'
 
 import { auth } from '@/auth'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -23,7 +24,7 @@ export default async function SignUpPage(props: {
 
   const session = await auth()
   if (session) {
-    return redirect(callbackUrl || '/')
+    return redirect(safeCallbackUrl(callbackUrl))
   }
 
   return (
